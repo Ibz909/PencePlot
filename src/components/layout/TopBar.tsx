@@ -1,7 +1,8 @@
-import { Menu, Plus } from 'lucide-react';
+import { Menu, MessageSquareText, Plus } from 'lucide-react';
 import { useMatches } from 'react-router';
 import { routeOffersAddTransaction, routeUsesReportingMonth } from '../../app/routeHandle';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
+import { ASK_PANEL_ID } from '../../features/ask/conversation';
 import { Button } from '../ui/Button';
 import { DemoModeToggle } from './DemoModeToggle';
 import { MOBILE_NAV_ID } from './MobileNav';
@@ -12,9 +13,11 @@ interface TopBarProps {
   title: string;
   isMenuOpen: boolean;
   onOpenMenu: () => void;
+  /** Present only when the Ask panel is available (demo mode with an API). */
+  ask?: { open: boolean; onOpen: () => void };
 }
 
-export function TopBar({ title, isMenuOpen, onOpenMenu }: TopBarProps) {
+export function TopBar({ title, isMenuOpen, onOpenMenu, ask }: TopBarProps) {
   const { openAddTransaction } = useTransactionDialog();
   const matches = useMatches();
   const showMonthPicker = routeUsesReportingMonth(matches);
@@ -45,6 +48,20 @@ export function TopBar({ title, isMenuOpen, onOpenMenu }: TopBarProps) {
         </div>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        {ask && (
+          <Button
+            variant="secondary"
+            className="mr-1 px-3"
+            aria-haspopup="dialog"
+            aria-expanded={ask.open}
+            aria-controls={ASK_PANEL_ID}
+            onClick={ask.onOpen}
+          >
+            <MessageSquareText aria-hidden="true" className="size-4" />
+            {/* Visually hidden on phones, but always the button's accessible name. */}
+            <span className="sr-only sm:not-sr-only">Ask</span>
+          </Button>
+        )}
         <DemoModeToggle />
         {/* Below 400px the title needs the room; Settings → Appearance still changes the theme. */}
         <div className="hidden min-[400px]:block">

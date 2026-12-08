@@ -113,6 +113,55 @@ describe('AI client', () => {
   });
 });
 
+describe('AI client: ask', () => {
+  const ANSWER = {
+    dataset: 'synthetic-demo',
+    kind: 'answer',
+    source: 'ai',
+    model: 'mock',
+    sentences: ['You spent £1,133.00.'],
+    lookups: [{ tool: 'monthSummary', title: 'November 2026 summary', rows: [] }],
+    notice: 'AI-generated from fictional data. Not financial advice.',
+    fallbackReason: null,
+  };
+
+  it('posts the question, with history only when there is some', async () => {
+    const { client, fetch } = clientReturning(() => json(200, ANSWER));
+    await expect(client.ask('Spending?', [])).resolves.toEqual(ANSWER);
+    const history = [{ question: 'Spending?', answer: 'You spent £1,133.00.' }];
+    await client.ask('And October?', history);
+
+    const bodies = fetch.mock.calls.map(([, init]) => JSON.parse(init?.body as string) as unknown);
+    expect(fetch.mock.calls[0]?.[0]).toBe('http://api.test/api/v1/ai/ask');
+    expect(bodies).toEqual([{ question: 'Spending?' }, { question: 'And October?', history }]);
+  });
+
+  it('refuses an answer that doesn’t match the contract', async () => {
+    const { client } = clientReturning(() => json(200, { ...ANSWER, sentences: [] }));
+    expect(await kindOf(client.ask('Spending?', []))).toBe('invalid-response');
+  });
+
+  it('waits longer than other routes, since the server makes two model calls', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+        }),
+    );
+    const client = createAiClient({
+      baseUrl: 'http://api.test',
+      fetch,
+      timeoutMs: 5,
+      askTimeoutMs: 40,
+    });
+    const started = Date.now();
+    expect(await kindOf(client.ask('Spending?', []))).toBe('timeout');
+    expect(Date.now() - started).toBeGreaterThanOrEqual(35);
+  });
+});
+
 describe('apiBaseUrl', () => {
   it('uses the configured address, else the local Worker in development, else none', () => {
     expect(apiBaseUrl({ DEV: false, VITE_API_BASE_URL: 'https://api.example.dev' })).toBe(

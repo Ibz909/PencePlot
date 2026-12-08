@@ -1,7 +1,13 @@
 import type { z } from 'zod';
-import type { DemoInsights, ParsedTransaction } from '../../shared/api/contracts';
+import type {
+  AskAnswer,
+  AskTurn,
+  DemoInsights,
+  ParsedTransaction,
+} from '../../shared/api/contracts';
 import {
   ApiErrorSchema,
+  AskAnswerSchema,
   DemoInsightsSchema,
   ParsedTransactionSchema,
 } from '../../shared/api/contracts';
@@ -39,6 +45,7 @@ export class AiRequestError extends Error {
 export interface AiClient {
   insights(month: MonthKey, signal?: AbortSignal): Promise<DemoInsights>;
   parseTransaction(text: string, signal?: AbortSignal): Promise<ParsedTransaction>;
+  ask(question: string, history: readonly AskTurn[], signal?: AbortSignal): Promise<AskAnswer>;
 }
 
 interface Options {
@@ -46,9 +53,12 @@ interface Options {
   baseUrl: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  askTimeoutMs?: number;
 }
 
 const DEFAULT_TIMEOUT_MS = 25_000;
+/** Asking makes two model calls on the server, so it gets longer. */
+const ASK_TIMEOUT_MS = 45_000;
 
 /**
  * Talks to the API Worker's demo AI routes. Every response is checked
@@ -59,6 +69,7 @@ export function createAiClient({
   baseUrl,
   fetch: fetchFn = (...args) => globalThis.fetch(...args),
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  askTimeoutMs = ASK_TIMEOUT_MS,
 }: Options): AiClient {
   const root = `${baseUrl.replace(/\/+$/, '')}/api/v1/ai`;
 
@@ -67,8 +78,9 @@ export function createAiClient({
     schema: z.ZodType<T>,
     body: unknown,
     signal: AbortSignal | undefined,
+    limitMs = timeoutMs,
   ): Promise<T> {
-    const timeout = AbortSignal.timeout(timeoutMs);
+    const timeout = AbortSignal.timeout(limitMs);
     const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let response: Response;
     try {
@@ -107,6 +119,14 @@ export function createAiClient({
       ),
     parseTransaction: (text, signal) =>
       request('/parse-transaction', ParsedTransactionSchema, { text }, signal),
+    ask: (question, history, signal) =>
+      request(
+        '/ask',
+        AskAnswerSchema,
+        history.length > 0 ? { question, history } : { question },
+        signal,
+        askTimeoutMs,
+      ),
   };
 }
 

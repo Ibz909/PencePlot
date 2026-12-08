@@ -108,6 +108,7 @@ server/
     4. **Answer:** the model gets only the question and the lookup results, and writes 1–4 sentences. They're refused if they read as advice or contain any amount or percentage not shown in the results; the response then keeps the results, labelled as calculated.
   - A refusal from the model is shown in the app's own words. A question back from the model is shown only if it contains no figures and no advice.
   - About two model calls per question; logs record the outcome, reason and combined token counts, never the question.
+- **As built in Phase 4b (8 Dec 2026), the Ask panel:** `src/features/ask/AskPanel.tsx`, opened from the top bar in demo mode when an API is configured. It calls `aiClient.ask` (45-second timeout, response checked against `AskAnswerSchema`), sends the last three answered turns as history, and shows each lookup's rows as a table. The conversation is React state in the app shell: never stored, and cleared when the mode changes because the shell remounts.
 - **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key is a Worker secret, and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
@@ -145,6 +146,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 
 - **Phase 2 (3 Dec 2026):** the Worker foundation as built (section 5).
 - **Phase 4a (3 Dec 2026):** the assistant route, using structured replies and server-run lookups instead of native tool calling (section 5).
+- **Phase 4b (8 Dec 2026):** the Ask panel in the app (section 5).
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.
