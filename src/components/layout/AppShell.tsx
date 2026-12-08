@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_TITLE, getPageTitle } from '../../constants/navigation';
+import { AskPanel } from '../../features/ask/AskPanel';
+import { useDemoAi } from '../../hooks/useAiClient';
 import { DemoModeBanner } from './DemoModeBanner';
 import { MobileNav } from './MobileNav';
 import { RecurringCatchUpNotice } from './RecurringCatchUpNotice';
@@ -12,11 +14,17 @@ export function AppShell() {
   const { pathname } = useLocation();
   const title = getPageTitle(pathname);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAskOpen, setIsAskOpen] = useState(false);
+  // Only in demo mode with an API. Switching mode remounts the shell, clearing the conversation.
+  const askClient = useDemoAi();
   // True while the next page's code is downloading; the current page stays put.
   const isLoadingPage = useNavigation().state === 'loading';
   // Stable identity so MobileNav's effects don't re-subscribe every render.
   const closeMenu = useCallback(() => {
     setIsMenuOpen(false);
+  }, []);
+  const closeAsk = useCallback(() => {
+    setIsAskOpen(false);
   }, []);
 
   useEffect(() => {
@@ -40,6 +48,16 @@ export function AppShell() {
           onOpenMenu={() => {
             setIsMenuOpen(true);
           }}
+          {...(askClient
+            ? {
+                ask: {
+                  open: isAskOpen,
+                  onOpen: () => {
+                    setIsAskOpen(true);
+                  },
+                },
+              }
+            : {})}
         />
         <main
           id="main-content"
@@ -64,6 +82,7 @@ export function AppShell() {
         </main>
       </div>
       <MobileNav open={isMenuOpen} onClose={closeMenu} />
+      {askClient && <AskPanel client={askClient} open={isAskOpen} onClose={closeAsk} />}
     </div>
   );
 }

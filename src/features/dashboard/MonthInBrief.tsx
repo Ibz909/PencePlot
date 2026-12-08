@@ -6,6 +6,7 @@ import { AiRequestError } from '../../services/api/aiClient';
 import type { DemoInsights } from '../../shared/api/contracts';
 import type { IsoDate, MonthKey } from '../../utils/dates';
 import { formatMonthLabel } from '../../utils/dates';
+import { FALLBACK_REASONS } from '../../constants/aiFallbackReasons';
 
 interface MonthInBriefProps {
   client: AiClient;
@@ -31,16 +32,6 @@ function cacheFor(client: AiClient): Map<string, DemoInsights> {
   }
   return cache;
 }
-
-const FALLBACK_REASONS: Record<string, string> = {
-  advice: 'the AI’s answer read as advice',
-  ungrounded: 'the AI’s answer used figures it wasn’t given',
-  'invalid-output': 'the AI’s answer couldn’t be read',
-  quota: 'today’s free AI allowance has been used',
-  timeout: 'the AI took too long',
-  'not-configured': 'AI isn’t set up on the server',
-  error: 'the AI couldn’t answer',
-};
 
 /**
  * A few plain sentences about a demo month, written on request. Demo mode

@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 4a)._
+_Updated 8 Dec 2026 (revision 2: zero-cost requirement; Phase 4b)._
 
 ## Current phase
 
-**Phase 4a: the assistant's server side.** Built, in review. Phase 3 is complete (3a–3c merged, PRs #45–#47).
+**Phase 4b: the Ask panel.** Built, in review. 4a was merged on 3 Dec 2026 (PR #48).
 
 ## Completed
 
@@ -122,13 +122,24 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 4a)._
 ## Phase 4 progress
 
 - **Plan approved 3 Dec 2026:** a read-only assistant on the demo data, in three parts: 4a the server route, 4b the "Ask" panel in the app, 4c assistant cases in `ai:eval`.
-- **4a, the server side (built, in review). No new packages, no deployment, no real model calls.**
+- **4a, the server side (merged, PR #48). No new packages, no deployment, no real model calls.**
   - `POST /api/v1/ai/ask`: advice pre-check (no model call), then a plan step (the model picks up to three lookups from a fixed list, or refuses, or asks a question back), the lookups run by the app on the synthetic demo, then an answer step that may only use figures from the results. Details in ARCHITECTURE section 5.
   - Seven read-only lookups built on the shared finance engine, so their figures match the app's pages.
   - If the answer fails a check or the second call fails, the response still has the calculated results, labelled "Calculated from fictional data". If the plan step fails, the route returns `503 AI_UNAVAILABLE` with a reason.
   - Shared request and response formats in `src/shared/api/contracts.ts` (`AskRequestSchema`, `AskAnswerSchema`).
   - The mock provider answers both steps from keywords and the results themselves, so tests and `worker:dev` cost nothing.
   - 1,052 tests in 93 files (25 new for the assistant).
+
+- **4b, the Ask panel (built, in review). No new packages, no storage changes, no real model calls.**
+  - An "Ask" button in the top bar on every page, only in demo mode and only when the build has an API (the live site has none, so it is unchanged).
+  - A panel from the right (full width on phones) built on the native `<dialog>`: focus moves to the question box, Escape closes it and focus returns to the Ask button.
+  - Six suggested questions when empty; a question box limited to 300 characters (counter near the limit), Enter sends and Shift+Enter adds a line, with "Don't type real personal details."
+  - Each answer shows its sentences, a figures table per lookup (from the server's rows, tabular numbers) and its label ("AI-generated…" or "Calculated…" with the reason AI wasn't used). Refusals and questions back are plain text with no table.
+  - Errors (offline, rate limit, daily allowance used, timeout) appear in the conversation with Try again on the latest question.
+  - The conversation stays in memory while the tab is open, across pages and when the panel closes. It is cleared by Clear, a reload, or switching to your own data (which also cancels a pending request). It is never stored.
+  - The client sends the last three answered turns as context, each answer cut to 300 characters, and waits up to 45 seconds (two model calls on the server).
+  - Checked in the browser against the local Worker's mock at phone and desktop widths, in dark and light: answers, tables, a refusal, Escape and focus return, no console errors. Fixed during the check: long table values overflowed on phones.
+  - 1,065 tests in 94 files (13 new).
 
 ## Decisions pending
 
@@ -152,4 +163,4 @@ _Updated 3 Dec 2026 (revision 2: zero-cost requirement; Phase 4a)._
 
 ## Next recommended step
 
-Review and merge 4a. Next: 4b, the "Ask" panel in the app (demo mode with an API only).
+Review and merge 4b. Next: 4c, assistant cases in `ai:eval` on gpt-oss-120b and Llama 4 Scout (about 2,000 neurons, owner's account).
