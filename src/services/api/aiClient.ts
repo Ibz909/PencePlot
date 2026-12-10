@@ -7,6 +7,7 @@ import type {
 } from '../../shared/api/contracts';
 import {
   ApiErrorSchema,
+  ASK_TIMEOUT_MS,
   AskAnswerSchema,
   DemoInsightsSchema,
   ParsedTransactionSchema,
@@ -57,8 +58,6 @@ interface Options {
 }
 
 const DEFAULT_TIMEOUT_MS = 25_000;
-/** Asking makes two model calls on the server, so it gets longer. */
-const ASK_TIMEOUT_MS = 45_000;
 
 /**
  * Talks to the API Worker's demo AI routes. Every response is checked

@@ -147,6 +147,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 - **Phase 2 (3 Dec 2026):** the Worker foundation as built (section 5).
 - **Phase 4a (3 Dec 2026):** the assistant route, using structured replies and server-run lookups instead of native tool calling (section 5).
 - **Phase 4b (8 Dec 2026):** the Ask panel in the app (section 5).
+- **Phase 4c (9 Dec 2026):** the assistant evaluated on real models (docs/AI_EVALUATION.md). gpt-oss-120b stays the model; Llama 4 Scout isn't suitable for the assistant without changes. The Ask timeout moved to `src/shared/api/contracts.ts` (`ASK_TIMEOUT_MS`) so the evaluation can check against it.
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

@@ -53,6 +53,8 @@ export const ASK_QUESTION_MAX_LENGTH = 300;
 /** Earlier question/answer pairs sent for context; answers are cut to this length by the client. */
 export const ASK_HISTORY_MAX_TURNS = 3;
 export const ASK_HISTORY_ANSWER_MAX_LENGTH = 300;
+/** How long the browser waits for an answer: asking makes two model calls, so it gets longer than other requests. */
+export const ASK_TIMEOUT_MS = 45_000;
 
 export const AskTurnSchema = z.object({
   question: z.string().trim().min(1).max(ASK_QUESTION_MAX_LENGTH),

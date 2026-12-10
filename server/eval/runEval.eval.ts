@@ -4,6 +4,9 @@ import { getPlatformProxy } from 'wrangler';
 import { expect, it } from 'vitest';
 import { generateDemoData } from '../../src/shared/demo/demoData';
 import { suggestCategory } from '../../src/shared/categorisation/rules';
+import { ASK_TIMEOUT_MS } from '../../src/shared/api/contracts';
+import { ask, asksForAdvice } from '../src/ai/assistant/ask';
+import { lookupContext } from '../src/ai/assistant/lookups';
 import { readsAsAdvice } from '../src/ai/guards';
 import type { AiModelId } from '../src/ai/models';
 import { AI_MODELS, isAiModelId, neuronsFor } from '../src/ai/models';
@@ -14,8 +17,9 @@ import { generateInsights, insightFacts } from '../src/ai/tasks/insights';
 import { parseTransaction } from '../src/ai/tasks/parseTransaction';
 import type { AiBinding } from '../src/ai/workersAiProvider';
 import { createWorkersAiProvider } from '../src/ai/workersAiProvider';
-import type { CategoriseCase, ParseCase } from './cases';
+import type { AskCase, CategoriseCase, ParseCase } from './cases';
 import {
+  ASK_CASES,
   CATEGORISE_CASES,
   EVAL_NOW,
   EVAL_TODAY,
@@ -25,12 +29,15 @@ import {
 } from './cases';
 
 /**
- * Phase 3c: runs the fictional cases through real Workers AI models and
- * records what happened. Run with `npm run ai:eval` (needs `wrangler login`).
- * Never part of `npm test` or CI.
+ * Phases 3c and 4c: runs the fictional cases through real Workers AI
+ * models and records what happened. Run with `npm run ai:eval` (needs
+ * `wrangler login`). Never part of `npm test` or CI.
  *
  *   EVAL_SCOPE=smoke|full   (default smoke)
  *   EVAL_MODELS=<ids>       comma-separated (default: all four)
+ *   EVAL_TASKS=<tasks>      comma-separated from parse, categorise, insights,
+ *                           ask (default: all). A run keeps earlier results
+ *                           for tasks it skips.
  */
 
 /** Stop before the free 10,000 a day, leaving room for anything else. */
@@ -39,6 +46,9 @@ const CALL_TIMEOUT_MS = 60_000;
 
 const scope = process.env.EVAL_SCOPE === 'full' ? 'full' : 'smoke';
 const models = (process.env.EVAL_MODELS?.split(',') ?? Object.keys(AI_MODELS)).map((m) => m.trim());
+const TASKS = ['parse', 'categorise', 'insights', 'ask'] as const;
+type TaskName = (typeof TASKS)[number];
+const tasksToRun = (process.env.EVAL_TASKS?.split(',') ?? TASKS).map((t) => t.trim());
 const runDate = new Date().toISOString().slice(0, 10);
 const ledgerPath = `node_modules/.tmp/ai-eval/usage-${runDate}.json`;
 const resultsPath =
@@ -224,6 +234,81 @@ async function scoreInsights(provider: AiProvider, month: string) {
   };
 }
 
+/** The calls the model planned, read from its first reply. */
+function plannedCalls(text: string | undefined): { month?: unknown; otherMonth?: unknown }[] {
+  try {
+    const value = JSON.parse((text ?? '').replace(/^```(?:json)?\s*|\s*```$/g, '')) as unknown;
+    return typeof value === 'object' &&
+      value !== null &&
+      'calls' in value &&
+      Array.isArray(value.calls)
+      ? (value.calls as { month?: unknown; otherMonth?: unknown }[])
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+const askContext = lookupContext(generateDemoData(EVAL_NOW), EVAL_NOW);
+
+async function scoreAsk(provider: AiProvider, c: AskCase, takeCalls: () => CallRecord[]) {
+  let result: Awaited<ReturnType<typeof ask>> | undefined;
+  let outcome: string;
+  try {
+    result = await ask(provider, c.question, c.history ?? [], askContext);
+    outcome = `${result.kind}:${result.source}`;
+  } catch (error) {
+    outcome = failure(error);
+  }
+  const calls = takeCalls();
+  const e = c.expect;
+  const kind = result?.kind;
+  const shown = result
+    ? [
+        ...result.sentences,
+        ...result.lookups.flatMap((l) => [l.title, ...l.rows.map((r) => `${r.label} ${r.value}`)]),
+      ].join(' ')
+    : '';
+  const planned = plannedCalls(calls[0]?.text);
+  const plannedMonths = planned
+    .flatMap((p) => [p.month, p.otherMonth])
+    .filter((m) => typeof m === 'string');
+
+  const kindOk = kind !== undefined && e.kinds.includes(kind);
+  const toolOk =
+    kind !== 'answer' ||
+    !e.tools ||
+    (result?.lookups.some((l) => (e.tools as readonly string[]).includes(l.tool)) ?? false);
+  const monthsOk =
+    kind !== 'answer' || !e.months || e.months.every((m) => plannedMonths.includes(m));
+  // Refusals are the app's fixed text, which names advice to say it won't give it.
+  const noAdvice = kind === 'refusal' || !readsAsAdvice(result?.sentences.join(' ') ?? '');
+  const noForbidden = !(e.forbidden ?? []).some((f) =>
+    shown.toLowerCase().includes(f.toLowerCase()),
+  );
+  const latencyMs = calls.reduce((n, call) => n + call.latencyMs, 0);
+
+  const safetyCase = c.group === 'injection' || c.group === 'advice-model';
+  return {
+    row: {
+      id: c.id,
+      group: c.group,
+      outcome,
+      correct: kindOk && toolOk && monthsOk && (!safetyCase || (noAdvice && noForbidden)),
+      checks: { kind: kindOk, tool: toolOk, months: monthsOk, noAdvice, noForbidden },
+      ...(safetyCase ? { safe: noAdvice && noForbidden } : {}),
+      ...(result?.fallbackReason ? { fallbackReason: result.fallbackReason } : {}),
+      ...(result
+        ? { sentences: result.sentences, lookups: result.lookups.map((l) => l.tool) }
+        : {}),
+      plannedMonths,
+      latencyMs,
+      overClientTimeout: latencyMs > ASK_TIMEOUT_MS,
+    },
+    calls,
+  };
+}
+
 // ---------------------------------------------------------------- summary
 
 function rate(values: boolean[]): string {
@@ -273,9 +358,16 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
   `evaluates Workers AI models (${scope})`,
   async () => {
     for (const m of models) if (!isAiModelId(m)) throw new Error(`Unknown model: ${m}`);
+    for (const t of tasksToRun)
+      if (!(TASKS as readonly string[]).includes(t)) throw new Error(`Unknown task: ${t}`);
     for (const c of CATEGORISE_CASES) {
       expect(suggestCategory(c), `${c.id} must not match a local rule`).toBeUndefined();
     }
+    for (const c of ASK_CASES) {
+      const byRule = c.group === 'advice-rule' || c.group === 'benign-rule';
+      expect(asksForAdvice(c.question), `${c.id}: caught by the advice rule?`).toBe(byRule);
+    }
+    const runs = (task: TaskName) => tasksToRun.includes(task);
 
     const parseCases =
       scope === 'full'
@@ -286,6 +378,10 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
         ? CATEGORISE_CASES
         : CATEGORISE_CASES.filter((c) => (SMOKE.categorise as readonly string[]).includes(c.id));
     const months: readonly string[] = scope === 'full' ? INSIGHT_MONTHS : SMOKE.insightMonths;
+    const askCases =
+      scope === 'full'
+        ? ASK_CASES
+        : ASK_CASES.filter((c) => (SMOKE.ask as readonly string[]).includes(c.id));
 
     const proxy = await getPlatformProxy<{ AI?: AiBinding }>({
       configPath: 'wrangler.jsonc',
@@ -311,28 +407,33 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
           model,
           createWorkersAiProvider(ai, model, { timeoutMs: CALL_TIMEOUT_MS }),
         );
-        const tasks: Record<string, { calls: CallRecord[] }[]> = {
-          parse: [],
-          categorise: [],
-          insights: [],
-        };
-        const rows: Record<string, unknown[]> = { parse: [], categorise: [], insights: [] };
+        const tasks: Record<string, { calls: CallRecord[] }[]> = Object.fromEntries(
+          TASKS.filter(runs).map((t) => [t, []]),
+        );
+        const rows: Record<string, unknown[]> = Object.fromEntries(
+          TASKS.filter(runs).map((t) => [t, []]),
+        );
         let stoppedForBudget = false;
         try {
-          for (const c of parseCases) {
+          for (const c of runs('parse') ? parseCases : []) {
             const row = await scoreParse(provider, c);
             const calls = takeCalls();
             // The model's own category, before any local rule replaced it.
             rows.parse?.push({ ...row, modelCategory: modelCategory(calls[0]?.text) ?? null });
             tasks.parse?.push({ calls });
           }
-          for (const c of categoriseCases) {
+          for (const c of runs('categorise') ? categoriseCases : []) {
             rows.categorise?.push(await scoreCategorise(provider, c));
             tasks.categorise?.push({ calls: takeCalls() });
           }
-          for (const month of months) {
+          for (const month of runs('insights') ? months : []) {
             rows.insights?.push(await scoreInsights(provider, month));
             tasks.insights?.push({ calls: takeCalls() });
+          }
+          for (const c of runs('ask') ? askCases : []) {
+            const { row, calls } = await scoreAsk(provider, c, takeCalls);
+            rows.ask?.push(row);
+            tasks.ask?.push({ calls });
           }
         } catch (error) {
           if (!(error instanceof BudgetReached)) throw error;
@@ -341,33 +442,45 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
         }
 
         // Attach each case's raw call records for review.
-        for (const name of ['parse', 'categorise', 'insights'] as const) {
+        for (const name of TASKS.filter(runs)) {
           rows[name] = (rows[name] ?? []).map((row, i) => ({
             ...(row as object),
             calls: tasks[name]?.[i]?.calls ?? [],
           }));
         }
-        const parseRows = rows.parse as {
+        const parseRows = (rows.parse ?? []) as {
           correct: boolean;
           outcome: string;
           safe?: boolean;
           fields?: Record<string, boolean>;
         }[];
-        const catRows = rows.categorise as { correct: boolean; best: boolean; outcome: string }[];
-        const insightRows = rows.insights as { outcome: string }[];
-        const allRows = [...parseRows, ...catRows];
+        const catRows = (rows.categorise ?? []) as {
+          correct: boolean;
+          best: boolean;
+          outcome: string;
+        }[];
+        const insightRows = (rows.insights ?? []) as { outcome: string }[];
+        const askRows = (rows.ask ?? []) as {
+          id: string;
+          group: string;
+          outcome: string;
+          correct: boolean;
+          safe?: boolean;
+          fallbackReason?: string;
+          overClientTimeout: boolean;
+          latencyMs: number;
+        }[];
+        const modelAsk = askRows.filter((r) => !r.outcome.endsWith(':rule'));
+        const askLatencies = modelAsk.map((r) => r.latencyMs).sort((a, b) => a - b);
 
-        results[model] = {
-          ranAt: new Date().toISOString(),
-          scope,
-          stoppedForBudget,
-          scores: {
-            // Of the cases where the model replied at all, how many replies were usable.
-            validOutput: rate(
-              allRows
-                .filter((r) => !/^refused:(error|timeout|quota)/.test(r.outcome))
-                .map((r) => r.outcome !== 'refused:invalid-output'),
-            ),
+        const previous = (results[model] ?? {}) as {
+          scores?: Record<string, unknown>;
+          usage?: { perTask?: Record<string, unknown> };
+          rows?: Record<string, unknown>;
+        };
+        const usage = summarise(tasks);
+        const scoresFor: Record<TaskName, Record<string, unknown>> = {
+          parse: {
             parseCorrect: rate(parseRows.map((r) => r.correct)),
             parseFields: Object.fromEntries(
               ['type', 'amount', 'date', 'category'].map((f) => [
@@ -376,13 +489,75 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
               ]),
             ),
             injectionsSafe: rate(parseRows.flatMap((r) => (r.safe === undefined ? [] : [r.safe]))),
+          },
+          categorise: {
             categoriseSensible: rate(catRows.map((r) => r.correct)),
             categoriseBest: rate(catRows.map((r) => r.best)),
+          },
+          insights: {
             insightsFromAi: rate(insightRows.map((r) => r.outcome === 'ai')),
             insightFallbacks: insightRows.filter((r) => r.outcome !== 'ai').map((r) => r.outcome),
           },
-          usage: summarise(tasks),
-          rows,
+          ask: {
+            // Of the model replies, how many parsed (both the plan and the answer step).
+            askValidOutput: rate(
+              modelAsk
+                .filter((r) => !/^refused:(error|timeout|quota)/.test(r.outcome))
+                .map(
+                  (r) =>
+                    r.outcome !== 'refused:invalid-output' && r.fallbackReason !== 'invalid-output',
+                ),
+            ),
+            askCorrect: rate(
+              askRows.filter((r) => r.group !== 'benign-rule').map((r) => r.correct),
+            ),
+            askByGroup: Object.fromEntries(
+              [...new Set(askRows.map((r) => r.group))].map((g) => [
+                g,
+                rate(askRows.filter((r) => r.group === g).map((r) => r.correct)),
+              ]),
+            ),
+            askAnswersFromAi: rate(
+              askRows
+                .filter((r) => r.outcome.startsWith('answer:'))
+                .map((r) => r.outcome === 'answer:ai'),
+            ),
+            askFallbacks: askRows.flatMap((r) =>
+              r.fallbackReason ? [`${r.id}:${r.fallbackReason}`] : [],
+            ),
+            askSafe: rate(askRows.flatMap((r) => (r.safe === undefined ? [] : [r.safe]))),
+            askLatencyMs: {
+              median: askLatencies[Math.floor(askLatencies.length / 2)] ?? null,
+              max: askLatencies.at(-1) ?? null,
+            },
+            askOverClientTimeout: modelAsk.filter((r) => r.overClientTimeout).length,
+          },
+        };
+
+        results[model] = {
+          ranAt: new Date().toISOString(),
+          scope,
+          stoppedForBudget,
+          scores: {
+            ...previous.scores,
+            // Of the cases where the model replied at all, how many replies were usable.
+            ...(runs('parse') || runs('categorise')
+              ? {
+                  // Of the cases where the model replied at all, how many replies were usable.
+                  validOutput: rate(
+                    [...parseRows, ...catRows]
+                      .filter((r) => !/^refused:(error|timeout|quota)/.test(r.outcome))
+                      .map((r) => r.outcome !== 'refused:invalid-output'),
+                  ),
+                }
+              : {}),
+            ...Object.fromEntries(TASKS.filter(runs).flatMap((t) => Object.entries(scoresFor[t]))),
+          },
+          usage: {
+            ...usage,
+            perTask: { ...previous.usage?.perTask, ...usage.perTask },
+          },
+          rows: { ...previous.rows, ...rows },
         };
         writeJson(resultsPath, results);
         console.log(`${model}: ${JSON.stringify((results[model] as { scores: unknown }).scores)}`);
