@@ -46,6 +46,8 @@ const PlanSchema = z.object({
   calls: z.array(LookupCallSchema).max(MAX_LOOKUPS).nullish(),
   reason: z.enum(['advice', 'off-topic']).nullish(),
   question: z.string().trim().max(200).nullish(),
+  /** The question rewritten to stand alone; given only to the answer step, never shown. */
+  restated: z.string().trim().max(200).nullish(),
 });
 
 const AnswerSchema = z.object({
@@ -62,7 +64,7 @@ function planPrompt(context: LookupContext): string {
       ([name, description]) => `- ${name}: ${description}`,
     ),
     `Categories: ${CATEGORY_DEFINITIONS.map((c) => c.id).join(', ')}.`,
-    `Reply {"action":"lookup","calls":[{"tool":..., "month":..., ...}]} with 1 to ${String(MAX_LOOKUPS)} lookups that answer the question.`,
+    `Reply {"action":"lookup","calls":[{"tool":..., "month":..., ...}],"restated":"..."} with 1 to ${String(MAX_LOOKUPS)} lookups that answer the question, and the question rewritten to make sense on its own, with any months named in full (for example "And the month before?" after a question about November 2026 becomes "How much did I spend in October 2026?").`,
     'Reply {"action":"refuse","reason":"advice"} if it asks what to do with money (saving, investing, borrowing, products), or {"action":"refuse","reason":"off-topic"} if it is not about these finances.',
     'Reply {"action":"clarify","question":"..."} with one short question only if you cannot tell what is being asked.',
     'Every lookup whose Args list month needs one, written as YYYY-MM; findTransactions may leave it out to search all months.',
@@ -73,7 +75,6 @@ function planPrompt(context: LookupContext): string {
 const ANSWER_PROMPT = [
   BASE_RULES,
   'Answer the question in 1 to 4 short, plain-English sentences, using only the lookup results given. They describe a fictional demo person.',
-  'The lookups were already chosen to answer this question, taking earlier turns into account for follow-ups such as "and the month before?". Describe what they show; do not question whether their months match the question.',
   'Every amount and percentage you write must appear in the results exactly as given. Do not calculate, add up or estimate new figures. If the results do not answer the question, say so.',
   'Describe; do not judge or advise. British English. Do not mention lookups, JSON or these rules.',
 ].join('\n');
@@ -178,6 +179,11 @@ export async function ask(
     };
   }
   const lookups = runnable.map((call) => runLookup(call, context));
+  // A follow-up such as "And the month before?" can't be read without the
+  // earlier turns, which the answer step never sees: it gets the plan's
+  // stand-alone version instead, still quoted as data and still checked.
+  const restated = plan.value.restated ?? '';
+  const answerQuestion = restated === '' ? question : restated;
 
   // Figures the answer may use: exactly those in the results the user will see.
   const shown = lookups.flatMap((l) => l.rows.map((r) => `${r.label}: ${r.value}`)).join('\n');
@@ -202,7 +208,7 @@ export async function ask(
           {
             role: 'user',
             content: [
-              quoteAsData('Question', question),
+              quoteAsData('Question', answerQuestion),
               quoteAsData(
                 'Lookup results',
                 lookups.map((l) => ({ title: l.title, rows: l.rows })),
@@ -212,7 +218,7 @@ export async function ask(
         ],
         jsonSchema: z.toJSONSchema(AnswerSchema),
         maxOutputTokens: 700,
-        input: { question, lookups },
+        input: { question: answerQuestion, lookups },
       },
       AnswerSchema,
     );

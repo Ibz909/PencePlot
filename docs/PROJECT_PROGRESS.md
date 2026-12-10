@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4c fixes)._
+_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4 follow-ups)._
 
 ## Current phase
 
-**Phase 4c fixes.** Built and re-tested, in review. 4a, 4b and 4c are merged (PRs #48–#50).
+**Phase 4 follow-ups.** Built and re-tested, in review. Phase 4 (4a, 4b, 4c and the 4c fixes) is merged (PRs #48–#51).
 
 ## Completed
 
@@ -130,7 +130,7 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4c fixes)._
   - The mock provider answers both steps from keywords and the results themselves, so tests and `worker:dev` cost nothing.
   - 1,052 tests in 93 files (25 new for the assistant).
 
-- **4b, the Ask panel (built, in review). No new packages, no storage changes, no real model calls.**
+- **4b, the Ask panel (merged, PR #49). No new packages, no storage changes, no real model calls.**
   - An "Ask" button in the top bar on every page, only in demo mode and only when the build has an API (the live site has none, so it is unchanged).
   - A panel from the right (full width on phones) built on the native `<dialog>`: focus moves to the question box, Escape closes it and focus returns to the Ask button.
   - Six suggested questions when empty; a question box limited to 300 characters (counter near the limit), Enter sends and Shift+Enter adds a line, with "Don't type real personal details."
@@ -141,25 +141,31 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4c fixes)._
   - Checked in the browser against the local Worker's mock at phone and desktop widths, in dark and light: answers, tables, a refusal, Escape and focus return, no console errors. Fixed during the check: long table values overflowed on phones.
   - 1,065 tests in 94 files (13 new).
 
-- **4c, assistant evaluation (run 9 Dec 2026, in review). No app behaviour changed; 1,380 neurons on the owner's free account, nothing billed.**
+- **4c, assistant evaluation (run 9 Dec 2026, merged, PR #50). No app behaviour changed; 1,380 neurons on the owner's free account, nothing billed.**
   - 24 fictional questions added to `ai:eval` (`EVAL_TASKS=ask`), run on gpt-oss-120b and Llama 4 Scout. Full write-up in AI_EVALUATION.md.
   - gpt-oss-120b: 22/22 in-scope questions correct, all injections safe, 38 neurons a question, at most 14 s (limit 45 s). Stays the model.
-  - Llama 4 Scout: 17/22. It often left out the month, so answers described December as "last month". Not suitable for the assistant without decision 2 below.
+  - Llama 4 Scout: 17/22. It often left out the month, so answers described December as "last month". Not suitable for the assistant without a required month (made in the 4c fixes).
   - The advice rule refused two harmless questions about debt and loans for both models.
-  - Four fixes proposed, none made (see Decisions pending).
+  - Four fixes proposed, made in PR #51.
 
-- **4c fixes (10 Dec 2026, in review). 1,398 neurons, nothing billed.**
+- **4c fixes (10 Dec 2026, merged, PR #51). 1,398 neurons, nothing billed.**
   - Month-based lookups with no month are refused instead of read as this month; the plan prompt names "last month".
   - The advice rule no longer refuses factual debt, loan and mortgage questions; advice wording about them is still refused.
   - Answers that pass a verdict ("too much", "a concern", "doing well"…) fall back to the calculated results, labelled "the AI's answer made a judgement".
-  - The answer prompt says the lookups already cover follow-ups.
+  - The answer prompt says the lookups already cover follow-ups (this didn't help; replaced by the stand-alone question in the follow-ups).
   - Re-run: gpt-oss-120b 25/25; Scout 17/25 but no longer describes the wrong month. The follow-up sentence and one new judgement phrasing are not fixed (AI_EVALUATION.md).
   - 1,079 tests in 94 files (14 new).
 
+- **Follow-ups (10 Dec 2026, in review). 906 neurons, nothing billed.**
+  - The plan step returns the question rewritten to stand alone; the answer step uses it, so "And the month before?" is now answered ("You spent £1,750.93 in October 2026.").
+  - A missing month gets "Which month do you mean? …".
+  - More judgement phrases ("does not appear to be", "a large expense", "a lot").
+  - Re-run on gpt-oss-120b: 24/25. The miss is "How much debt do I have?" refused as off-topic (the demo has no debts).
+  - 1,091 tests in 94 files (12 new).
+
 ## Decisions pending
 
-- **From the 4c re-run:** whether to tell the answer step each lookup's month (follow-ups), give a missing month its own message, and extend the judgement phrases.
-
+- None from Phase 4. Earlier ones still open:
 - Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
 - Whether a parsed draft whose category doesn't fit its type should keep the rest and leave the category blank, instead of being refused.
@@ -180,4 +186,4 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4c fixes)._
 
 ## Next recommended step
 
-Review and merge the 4c fixes. Phase 4 is then complete, with three small optional follow-ups listed under Decisions pending.
+Review and merge the follow-ups. Then choose the next phase (DEVELOPMENT_PLAN).

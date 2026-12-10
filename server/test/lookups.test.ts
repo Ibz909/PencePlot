@@ -43,7 +43,7 @@ describe('assistant lookups', () => {
     ] as const) {
       expect(checkCall({ tool }, context)).toEqual({
         ok: false,
-        reason: 'The demo covers June 2026 to November 2026.',
+        reason: 'Which month do you mean? The demo covers June 2026 to November 2026.',
       });
       expect(checkCall({ tool, month: null }, context).ok).toBe(false);
     }

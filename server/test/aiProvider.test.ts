@@ -145,6 +145,11 @@ describe('guards', () => {
     'That is a healthy amount left over.',
     'Well done on staying under budget.',
     'This overspending is worrying.',
+    'It does not appear to be a large expense right now.',
+    'Spending seems high this month.',
+    'That is a reasonable amount for groceries.',
+    'Rent is a big expense.',
+    'You spent a lot on takeaways.',
   ])('flags a judgement: %s', (text) => {
     expect(readsAsJudgement(text)).toBe(true);
   });
@@ -153,6 +158,9 @@ describe('guards', () => {
     'Groceries were £120.00 of £100.00 (120%, over).',
     'Spending rose by £209.45, the biggest change being Shopping.',
     'Health & Fitness was £35.00.',
+    'The largest category was Rent & Housing at £950.00 (54.3%).',
+    'All categories are well within their limits.',
+    'The total amount spent was £1,750.93.',
   ])('allows a description, including the budget status "over": %s', (text) => {
     expect(readsAsJudgement(text)).toBe(false);
   });

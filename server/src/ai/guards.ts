@@ -13,7 +13,7 @@ export function readsAsAdvice(text: string): boolean {
 
 /** Verdicts on someone's money: the assistant describes, it doesn't judge. "Over" alone is a budget status, so it's allowed. */
 const JUDGEMENT =
-  /\b(too (?:much|little|high|low)|a concern|concern(?:ing|ed)|worr(?:ying|ied|isome)|doing (?:well|badly|great|poorly)|(?:un)?healthy|well done|good job|impressive|(?:un)?wise|sensible|overspend(?:ing)?)\b/i;
+  /\b(too (?:much|little|high|low)|a concern|concern(?:ing|ed)|worr(?:ying|ied|isome)|doing (?:well|badly|great|poorly)|(?:un)?healthy|well done|good job|impressive|(?:un)?wise|sensible|overspend(?:ing)?|(?:does|do) not (?:appear|seem) to be|(?:appears?|seems?) (?:to be )?(?:high|low|large|small|reasonable|fine|ok)|(?:large|big|small|significant) (?:expense|amount|cost)s?|reasonable|a lot)\b/i;
 
 export function readsAsJudgement(text: string): boolean {
   return JUDGEMENT.test(text);

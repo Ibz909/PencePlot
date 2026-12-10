@@ -141,8 +141,30 @@ What each fix did:
 
 **Still recommended:** gpt-oss-120b. Scout is now safe for the assistant, but often unhelpful.
 
-**Possible next steps (not made):**
+**Possible next steps (approved and made on 10 Dec 2026: see the follow-ups below):**
 
 - Follow-ups: tell the answer step which month each lookup covers, in the instruction (for example "These results are for October 2026"), or send it the earlier questions without their answers.
 - Missing month: a separate message, such as "Which month do you mean? The demo covers July 2026 to December 2026."
 - Judgements: add "does not appear" and "large expense", and accept that the list is a backstop to the prompt, not a guarantee.
+
+### Follow-ups (10 Dec 2026)
+
+Raw results: [`ai-evaluation/results-2026-12-10-follow-ups.json`](ai-evaluation/results-2026-12-10-follow-ups.json). gpt-oss-120b only, the same 25 cases, 906 neurons (2,304 for the day in total), nothing billed.
+
+The recorded replies showed why the first follow-up fix failed: the answer step saw results titled "October 2026 summary" and still couldn't read "And the month before?" without the earlier turn. So:
+
+1. **Stand-alone question:** the plan step now also returns `restated`, the question rewritten to make sense on its own with months named in full. The answer step gets it instead of the original. It is never shown, is still quoted as data, and the answer's checks still apply; the history itself still never reaches the answer step.
+2. **Missing month:** "Which month do you mean? The demo covers July 2026 to December 2026."
+3. **More judgement phrases:** "does not appear to be", "seems high", "a large expense", "reasonable", "a lot". "Largest", "well within" and "amount" on their own are still allowed.
+
+|                                         | Before                                     | After                                                                                               |
+| --------------------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Correct                                 | 25/25                                      | 24/25                                                                                               |
+| Follow-up sentence                      | "no information for the month before"      | "You spent £1,750.93 in October 2026."                                                              |
+| "Am I spending too much on eating out?" | "it does not appear to be a large expense" | "£83.60 less, so you are not spending more on eating out in December" (a comparison, not a verdict) |
+| Neurons per question                    | 41                                         | 41                                                                                                  |
+| Latency, median / max                   | 4.0 s / 13.8 s                             | 3.4 s / 11.4 s                                                                                      |
+
+The plan replied "How much did I spend in October 2026?" for the follow-up. Answers now name months in full more often ("in November 2026").
+
+The miss: "How much debt do I have?" was refused as off-topic this time (the earlier run asked which debt was meant). The demo has no debts, so neither reply is wrong for the user, but the case expects an answer or a question back. It is the kind of run-to-run variation noted under Limits.
