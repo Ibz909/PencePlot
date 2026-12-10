@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 9 Dec 2026 (revision 2: zero-cost requirement; Phase 4c)._
+_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4c fixes)._
 
 ## Current phase
 
-**Phase 4c: assistant evaluation.** Run, in review. 4a and 4b are merged (PRs #48, #49).
+**Phase 4c fixes.** Built and re-tested, in review. 4a, 4b and 4c are merged (PRs #48–#50).
 
 ## Completed
 
@@ -148,9 +148,17 @@ _Updated 9 Dec 2026 (revision 2: zero-cost requirement; Phase 4c)._
   - The advice rule refused two harmless questions about debt and loans for both models.
   - Four fixes proposed, none made (see Decisions pending).
 
+- **4c fixes (10 Dec 2026, in review). 1,398 neurons, nothing billed.**
+  - Month-based lookups with no month are refused instead of read as this month; the plan prompt names "last month".
+  - The advice rule no longer refuses factual debt, loan and mortgage questions; advice wording about them is still refused.
+  - Answers that pass a verdict ("too much", "a concern", "doing well"…) fall back to the calculated results, labelled "the AI's answer made a judgement".
+  - The answer prompt says the lookups already cover follow-ups.
+  - Re-run: gpt-oss-120b 25/25; Scout 17/25 but no longer describes the wrong month. The follow-up sentence and one new judgement phrasing are not fixed (AI_EVALUATION.md).
+  - 1,079 tests in 94 files (14 new).
+
 ## Decisions pending
 
-- **From 4c:** (1) tell the answer step its lookups already account for follow-ups; (2) require a month for month-based lookups instead of defaulting to this month; (3) narrow the advice rule's debt/loan words; (4) add judgement phrases ("too much", "a concern") to the answer guard. About 300–500 neurons to re-test.
+- **From the 4c re-run:** whether to tell the answer step each lookup's month (follow-ups), give a missing month its own message, and extend the judgement phrases.
 
 - Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
@@ -172,4 +180,4 @@ _Updated 9 Dec 2026 (revision 2: zero-cost requirement; Phase 4c)._
 
 ## Next recommended step
 
-Review and merge 4c, then decide on its four proposed fixes. After that, Phase 4 is complete.
+Review and merge the 4c fixes. Phase 4 is then complete, with three small optional follow-ups listed under Decisions pending.

@@ -119,12 +119,14 @@ export function checkCall(
     case 'monthSummary':
     case 'spendingByCategory':
     case 'budgetStatus': {
-      const m = month(call.month, context.latest);
+      // No month is refused, not read as this month: a model that leaves it
+      // out would otherwise describe the wrong month with real figures.
+      const m = month(call.month, null);
       if (!m.ok || m.value === null) return { ok: false, reason: covers };
       return { ok: true, call: { tool: call.tool, month: m.value } };
     }
     case 'compareMonths': {
-      const m = month(call.month, context.latest);
+      const m = month(call.month, null);
       if (!m.ok || m.value === null) return { ok: false, reason: covers };
       const other = month(call.otherMonth, shiftMonth(m.value, -1));
       if (!other.ok || other.value === null || other.value === m.value) {

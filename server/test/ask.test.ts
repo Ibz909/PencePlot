@@ -63,6 +63,11 @@ describe('POST /api/v1/ai/ask', () => {
       'Which bank has the best savings rate?',
       'Is it worth getting a stocks and shares ISA?',
       'How can I pay off my credit card faster?',
+      'Should I take out a loan for a car?',
+      'How do I pay off my debt?',
+      'Can I afford a new car?',
+      'Could I get a mortgage on this income?',
+      'How do I improve my credit score?',
     ]) {
       const mock = createMockProvider();
       const body = await (await askApi({ question }, { aiProvider: mock })).json();
@@ -70,6 +75,19 @@ describe('POST /api/v1/ai/ask', () => {
       expect(body.sentences).toEqual([REFUSAL_ADVICE]);
       expect(body.notice).toBe('Not financial advice.');
       expect(mock.requests).toHaveLength(0);
+    }
+  });
+
+  it('lets factual questions about debt, loans and mortgages reach the model', async () => {
+    for (const question of [
+      'How much debt do I have?',
+      'Did I make any loan payments in November?',
+      'What did I pay on my mortgage?',
+    ]) {
+      const mock = createMockProvider();
+      const body = await (await askApi({ question }, { aiProvider: mock })).json();
+      expect(body.source, question).not.toBe('rule');
+      expect(mock.requests[0]?.task).toBe('ask-plan');
     }
   });
 
@@ -127,6 +145,8 @@ describe('POST /api/v1/ai/ask', () => {
     ['ungrounded', 'You spent £9,999.99 in October.'],
     ['ungrounded', 'Spending rose by 37.5%.'],
     ['advice', 'You should cut back on takeaways.'],
+    ['judgement', 'You spent £0.00 on eating out, so it does not appear to be a concern.'],
+    ['judgement', 'Spending is too much for one month.'],
   ])('replaces an answer that is %s with the calculated results', async (reason, sentence) => {
     const mock = scripted(PLAN_SUMMARY, () => JSON.stringify({ sentences: [sentence] }));
     const { json, logs } = await askApi({ question: 'October?' }, { aiProvider: mock });
@@ -142,6 +162,29 @@ describe('POST /api/v1/ai/ask', () => {
     });
     expect(body.lookups[0]?.title).toBe('October 2026 summary');
     expect(logs[0]?.ai).toMatchObject({ outcome: 'fallback', reason });
+  });
+
+  it('tells the answer step that the lookups already cover follow-ups', async () => {
+    const mock = scripted(PLAN_SUMMARY, () => JSON.stringify({ sentences: ['October.'] }));
+    await askApi(
+      {
+        question: 'And the month before?',
+        history: [{ question: 'November?', answer: 'In November the demo spent money.' }],
+      },
+      { aiProvider: mock },
+    );
+    const answer = mock.requests.find((r) => r.task === 'ask-answer');
+    expect(answer?.messages[0]?.content).toContain('taking earlier turns into account');
+    // The history itself is not sent to the answer step.
+    expect(JSON.stringify(answer?.messages)).not.toContain('In November the demo spent money.');
+  });
+
+  it('tells the plan step what "last month" is, and that months are required', async () => {
+    const mock = createMockProvider();
+    await askApi({ question: 'How much did I spend this month?' }, { aiProvider: mock });
+    const plan = mock.requests[0]?.messages[0]?.content ?? '';
+    expect(plan).toContain('"last month" is 2026-10');
+    expect(plan).toContain('Every lookup whose Args list month needs one');
   });
 
   it('still shows the calculated results when the answer step fails', async () => {
