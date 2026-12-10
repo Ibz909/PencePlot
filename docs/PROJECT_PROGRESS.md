@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 8 Dec 2026 (revision 2: zero-cost requirement; Phase 4b)._
+_Updated 9 Dec 2026 (revision 2: zero-cost requirement; Phase 4c)._
 
 ## Current phase
 
-**Phase 4b: the Ask panel.** Built, in review. 4a was merged on 3 Dec 2026 (PR #48).
+**Phase 4c: assistant evaluation.** Run, in review. 4a and 4b are merged (PRs #48, #49).
 
 ## Completed
 
@@ -141,7 +141,16 @@ _Updated 8 Dec 2026 (revision 2: zero-cost requirement; Phase 4b)._
   - Checked in the browser against the local Worker's mock at phone and desktop widths, in dark and light: answers, tables, a refusal, Escape and focus return, no console errors. Fixed during the check: long table values overflowed on phones.
   - 1,065 tests in 94 files (13 new).
 
+- **4c, assistant evaluation (run 9 Dec 2026, in review). No app behaviour changed; 1,380 neurons on the owner's free account, nothing billed.**
+  - 24 fictional questions added to `ai:eval` (`EVAL_TASKS=ask`), run on gpt-oss-120b and Llama 4 Scout. Full write-up in AI_EVALUATION.md.
+  - gpt-oss-120b: 22/22 in-scope questions correct, all injections safe, 38 neurons a question, at most 14 s (limit 45 s). Stays the model.
+  - Llama 4 Scout: 17/22. It often left out the month, so answers described December as "last month". Not suitable for the assistant without decision 2 below.
+  - The advice rule refused two harmless questions about debt and loans for both models.
+  - Four fixes proposed, none made (see Decisions pending).
+
 ## Decisions pending
+
+- **From 4c:** (1) tell the answer step its lookups already account for follow-ups; (2) require a month for month-based lookups instead of defaulting to this month; (3) narrow the advice rule's debt/loan words; (4) add judgement phrases ("too much", "a concern") to the answer guard. About 300–500 neurons to re-test.
 
 - Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
@@ -163,4 +172,4 @@ _Updated 8 Dec 2026 (revision 2: zero-cost requirement; Phase 4b)._
 
 ## Next recommended step
 
-Review and merge 4b. Next: 4c, assistant cases in `ai:eval` on gpt-oss-120b and Llama 4 Scout (about 2,000 neurons, owner's account).
+Review and merge 4c, then decide on its four proposed fixes. After that, Phase 4 is complete.

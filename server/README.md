@@ -16,7 +16,7 @@ It serves on http://localhost:8787. No Cloudflare account, keys or payment metho
 npm run worker:dev:ai
 ```
 
-This adds a remote Workers AI binding (Workers AI cannot run locally). It needs a free Cloudflare account on the Workers Free plan, with no payment method, and `npx wrangler login`. On the Free plan, calls past 10,000 neurons a day fail with `503 AI_UNAVAILABLE` (reason `quota`); nothing is billed. Never use it in CI or tests. Set `AI_MODEL` to try another model from `server/src/ai/models.ts` (default `@cf/openai/gpt-oss-120b`; the fallback, if the daily allowance runs short, is `@cf/meta/llama-4-scout-17b-16e-instruct`). `npm run ai:eval` compares the models: see `docs/AI_EVALUATION.md`.
+This adds a remote Workers AI binding (Workers AI cannot run locally). It needs a free Cloudflare account on the Workers Free plan, with no payment method, and `npx wrangler login`. On the Free plan, calls past 10,000 neurons a day fail with `503 AI_UNAVAILABLE` (reason `quota`); nothing is billed. Never use it in CI or tests. Set `AI_MODEL` to try another model from `server/src/ai/models.ts` (default `@cf/openai/gpt-oss-120b`; the fallback, if the daily allowance runs short, is `@cf/meta/llama-4-scout-17b-16e-instruct`). `npm run ai:eval` compares the models: see `docs/AI_EVALUATION.md`. `EVAL_TASKS=ask` runs only the assistant cases.
 
 | Route                                    | What it returns                                                                                  |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------ |
