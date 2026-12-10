@@ -164,8 +164,13 @@ describe('POST /api/v1/ai/ask', () => {
     expect(logs[0]?.ai).toMatchObject({ outcome: 'fallback', reason });
   });
 
-  it('tells the answer step that the lookups already cover follow-ups', async () => {
-    const mock = scripted(PLAN_SUMMARY, () => JSON.stringify({ sentences: ['October.'] }));
+  it('gives the answer step the plan’s stand-alone question, never the history', async () => {
+    const plan = JSON.stringify({
+      action: 'lookup',
+      calls: [{ tool: 'monthSummary', month: '2026-10' }],
+      restated: 'How much did I spend in October 2026?',
+    });
+    const mock = scripted(plan, () => JSON.stringify({ sentences: ['October.'] }));
     await askApi(
       {
         question: 'And the month before?',
@@ -173,10 +178,36 @@ describe('POST /api/v1/ai/ask', () => {
       },
       { aiProvider: mock },
     );
-    const answer = mock.requests.find((r) => r.task === 'ask-answer');
-    expect(answer?.messages[0]?.content).toContain('taking earlier turns into account');
-    // The history itself is not sent to the answer step.
-    expect(JSON.stringify(answer?.messages)).not.toContain('In November the demo spent money.');
+    const answer = JSON.stringify(mock.requests.find((r) => r.task === 'ask-answer')?.messages);
+    expect(answer).toContain('How much did I spend in October 2026?');
+    expect(answer).not.toContain('And the month before?');
+    expect(answer).not.toContain('In November the demo spent money.');
+  });
+
+  it.each([undefined, '', '   '])(
+    'uses the original question when the plan gives no stand-alone one (%j)',
+    async (restated) => {
+      const plan = JSON.stringify({
+        action: 'lookup',
+        calls: [{ tool: 'monthSummary', month: '2026-10' }],
+        ...(restated === undefined ? {} : { restated }),
+      });
+      const mock = scripted(plan, () => JSON.stringify({ sentences: ['October.'] }));
+      await askApi({ question: 'October spending?' }, { aiProvider: mock });
+      const answer = JSON.stringify(mock.requests.find((r) => r.task === 'ask-answer')?.messages);
+      expect(answer).toContain('October spending?');
+    },
+  );
+
+  it('asks which month when the plan leaves the month out', async () => {
+    const mock = scripted(JSON.stringify({ action: 'lookup', calls: [{ tool: 'monthSummary' }] }));
+    const body = await (await askApi({ question: 'Spending?' }, { aiProvider: mock })).json();
+    expect(body).toMatchObject({
+      kind: 'clarification',
+      source: 'fallback',
+      sentences: ['Which month do you mean? The demo covers June 2026 to November 2026.'],
+      fallbackReason: 'no-valid-lookup',
+    });
   });
 
   it('tells the plan step what "last month" is, and that months are required', async () => {

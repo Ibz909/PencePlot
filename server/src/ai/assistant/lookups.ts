@@ -106,6 +106,7 @@ export function checkCall(
   context: LookupContext,
 ): { ok: true; call: CheckedCall } | { ok: false; reason: string } {
   const covers = `The demo covers ${formatMonthLabel(context.earliest)} to ${formatMonthLabel(context.latest)}.`;
+  const whichMonth = `Which month do you mean? ${covers}`;
   const month = (value: string | null | undefined, fallback: MonthKey | null) => {
     if (value === null || value === undefined || value === '')
       return { ok: true as const, value: fallback };
@@ -122,12 +123,14 @@ export function checkCall(
       // No month is refused, not read as this month: a model that leaves it
       // out would otherwise describe the wrong month with real figures.
       const m = month(call.month, null);
-      if (!m.ok || m.value === null) return { ok: false, reason: covers };
+      if (!m.ok) return { ok: false, reason: covers };
+      if (m.value === null) return { ok: false, reason: whichMonth };
       return { ok: true, call: { tool: call.tool, month: m.value } };
     }
     case 'compareMonths': {
       const m = month(call.month, null);
-      if (!m.ok || m.value === null) return { ok: false, reason: covers };
+      if (!m.ok) return { ok: false, reason: covers };
+      if (m.value === null) return { ok: false, reason: whichMonth };
       const other = month(call.otherMonth, shiftMonth(m.value, -1));
       if (!other.ok || other.value === null || other.value === m.value) {
         return { ok: false, reason: covers };
