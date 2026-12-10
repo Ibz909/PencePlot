@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4 follow-ups)._
+_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5a)._
 
 ## Current phase
 
-**Phase 4 follow-ups.** Built and re-tested, in review. Phase 4 (4a, 4b, 4c and the 4c fixes) is merged (PRs #48–#51).
+**Phase 5a: the simulated bank (server).** Built, in review. Phase 4 is complete and merged (PRs #48–#52).
 
 ## Completed
 
@@ -156,12 +156,23 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4 follow-ups)._
   - Re-run: gpt-oss-120b 25/25; Scout 17/25 but no longer describes the wrong month. The follow-up sentence and one new judgement phrasing are not fixed (AI_EVALUATION.md).
   - 1,079 tests in 94 files (14 new).
 
-- **Follow-ups (10 Dec 2026, in review). 906 neurons, nothing billed.**
+- **Follow-ups (10 Dec 2026, merged, PR #52). 906 neurons, nothing billed.**
   - The plan step returns the question rewritten to stand alone; the answer step uses it, so "And the month before?" is now answered ("You spent £1,750.93 in October 2026.").
   - A missing month gets "Which month do you mean? …".
   - More judgement phrases ("does not appear to be", "a large expense", "a lot").
   - Re-run on gpt-oss-120b: 24/25. The miss is "How much debt do I have?" refused as off-topic (the demo has no debts).
   - 1,091 tests in 94 files (12 new).
+
+## Phase 5 progress
+
+- **Plan approved 10 Dec 2026:** 5a the simulated bank on the server, 5b the bank in the app (demo mode), 5c CSV column mapping, 5d spotting likely subscriptions. Plaid Sandbox is left out for now. Each part is its own PR.
+- **5a, the simulated bank (built, in review). Server only; no new packages, no deployment, no Cloudflare account used, £0.**
+  - Routes under `/api/v1/bank`: connect, accounts, cursor-based sync, simulate activity, pending events and disconnect, plus `POST /api/v1/webhooks/bank`. All fictional GBP data; nothing touches a real bank.
+  - Access tokens: 32 random bytes as a Bearer token, never in URLs or logs, stored only as a SHA-256 hash; connections expire after 24 hours.
+  - Webhooks: HMAC-SHA256 signed with a timestamp, verified in constant time, refused after 5 minutes, each event ID recorded once; failed deliveries retried twice with growing waits.
+  - Idempotency-Key on simulated activity, scoped to the connection; reuse for a different request is refused.
+  - KV: in memory locally and in tests; the `BANK_KV` binding is required once deployed (not added yet).
+  - `WEBHOOK_SIGNING_SECRET` is a Worker secret, in `.dev.vars` locally (ignored by git); `.dev.vars.example` shows the format.
 
 ## Decisions pending
 
@@ -186,4 +197,4 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 4 follow-ups)._
 
 ## Next recommended step
 
-Review and merge the follow-ups. Then choose the next phase (DEVELOPMENT_PLAN).
+Review and merge 5a. Next: plan 5b, the simulated bank in the app (it needs the storage decision: an optional `source` field on transactions, schema v7).

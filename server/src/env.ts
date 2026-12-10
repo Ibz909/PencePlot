@@ -3,6 +3,7 @@ import type { AiModelId } from './ai/models';
 import { DEFAULT_AI_MODEL, isAiModelId } from './ai/models';
 import type { AiProvider } from './ai/provider';
 import type { AiBinding } from './ai/workersAiProvider';
+import type { KvStore } from './lib/kv';
 import type { AiLog, Logger } from './lib/logger';
 
 /**
@@ -25,6 +26,13 @@ export interface Bindings {
   AI?: AiBinding;
   /** Which shortlisted model to use; defaults to gpt-oss-120b (see docs/AI_EVALUATION.md). */
   AI_MODEL?: string;
+  /**
+   * KV for the simulated bank: links, idempotency records and webhook events,
+   * all with a TTL. Locally an in-memory store is used when it's absent.
+   */
+  BANK_KV?: KvStore;
+  /** Signs and verifies the simulated bank's webhooks. A Worker secret; locally in .dev.vars. */
+  WEBHOOK_SIGNING_SECRET?: string;
 }
 
 const origin = z
@@ -93,4 +101,13 @@ export interface AppOptions {
    * Otherwise: the binding if present, the mock in development, else none.
    */
   aiProvider?: AiProvider | null;
+  /** Used when no BANK_KV binding is present, in development only. */
+  bankKv?: KvStore;
+  /**
+   * How the simulated bank's webhooks reach the receiver. Defaults to the
+   * app's own fetch, in memory (a Worker can't request its own address).
+   */
+  webhookTransport?: (request: Request, env: Bindings) => Promise<Response>;
+  /** Waits between webhook attempts (tests pass zeros). */
+  webhookDelaysMs?: readonly number[];
 }
