@@ -34,8 +34,21 @@ describe('assistant lookups', () => {
     expect(value(result.rows, 'Spending')).toBe(formatPence(flow.expensesPence));
   });
 
-  it('defaults to this month when no month is given', () => {
-    expect(run({ tool: 'monthSummary' }).title).toBe('November 2026 summary');
+  it('refuses a month-based lookup with no month, rather than assuming this month', () => {
+    for (const tool of [
+      'monthSummary',
+      'spendingByCategory',
+      'budgetStatus',
+      'compareMonths',
+    ] as const) {
+      expect(checkCall({ tool }, context)).toEqual({
+        ok: false,
+        reason: 'The demo covers June 2026 to November 2026.',
+      });
+      expect(checkCall({ tool, month: null }, context).ok).toBe(false);
+    }
+    // findTransactions searches every month when none is given.
+    expect(checkCall({ tool: 'findTransactions', text: 'rent' }, context).ok).toBe(true);
   });
 
   it('spendingByCategory lists categories with their share, and the total', () => {

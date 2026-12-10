@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isGrounded, moneyMentioned, percentagesMentioned, readsAsAdvice } from '../src/ai/guards';
+import {
+  isGrounded,
+  moneyMentioned,
+  percentagesMentioned,
+  readsAsAdvice,
+  readsAsJudgement,
+} from '../src/ai/guards';
 import type { AiRequest } from '../src/ai/provider';
 import { AiUnavailableError } from '../src/ai/provider';
 import type { AiBinding } from '../src/ai/workersAiProvider';
@@ -130,6 +136,25 @@ describe('guards', () => {
     'Rent was the largest category at 41% of spending.',
   ])('allows a plain description: %s', (text) => {
     expect(readsAsAdvice(text)).toBe(false);
+  });
+
+  it.each([
+    'It does not appear to be a concern.',
+    'You are spending too much on takeaways.',
+    'Your savings are doing well.',
+    'That is a healthy amount left over.',
+    'Well done on staying under budget.',
+    'This overspending is worrying.',
+  ])('flags a judgement: %s', (text) => {
+    expect(readsAsJudgement(text)).toBe(true);
+  });
+
+  it.each([
+    'Groceries were £120.00 of £100.00 (120%, over).',
+    'Spending rose by £209.45, the biggest change being Shopping.',
+    'Health & Fitness was £35.00.',
+  ])('allows a description, including the budget status "over": %s', (text) => {
+    expect(readsAsJudgement(text)).toBe(false);
   });
 
   it('reads £ amounts in pence and percentages', () => {

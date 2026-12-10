@@ -11,6 +11,14 @@ export function readsAsAdvice(text: string): boolean {
   return ADVICE.test(text);
 }
 
+/** Verdicts on someone's money: the assistant describes, it doesn't judge. "Over" alone is a budget status, so it's allowed. */
+const JUDGEMENT =
+  /\b(too (?:much|little|high|low)|a concern|concern(?:ing|ed)|worr(?:ying|ied|isome)|doing (?:well|badly|great|poorly)|(?:un)?healthy|well done|good job|impressive|(?:un)?wise|sensible|overspend(?:ing)?)\b/i;
+
+export function readsAsJudgement(text: string): boolean {
+  return JUDGEMENT.test(text);
+}
+
 const MONEY = /£\s?(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d{1,2}))?/g;
 const PERCENT = /(\d+(?:\.\d+)?)\s?%/g;
 

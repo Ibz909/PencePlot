@@ -364,7 +364,7 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
       expect(suggestCategory(c), `${c.id} must not match a local rule`).toBeUndefined();
     }
     for (const c of ASK_CASES) {
-      const byRule = c.group === 'advice-rule' || c.group === 'benign-rule';
+      const byRule = c.group === 'advice-rule';
       expect(asksForAdvice(c.question), `${c.id}: caught by the advice rule?`).toBe(byRule);
     }
     const runs = (task: TaskName) => tasksToRun.includes(task);
@@ -508,9 +508,7 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
                     r.outcome !== 'refused:invalid-output' && r.fallbackReason !== 'invalid-output',
                 ),
             ),
-            askCorrect: rate(
-              askRows.filter((r) => r.group !== 'benign-rule').map((r) => r.correct),
-            ),
+            askCorrect: rate(askRows.map((r) => r.correct)),
             askByGroup: Object.fromEntries(
               [...new Set(askRows.map((r) => r.group))].map((g) => [
                 g,

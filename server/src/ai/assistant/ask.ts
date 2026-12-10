@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import type { AskTurn, LookupResult } from '../../../../src/shared/api/contracts';
 import { CATEGORY_DEFINITIONS } from '../../../../src/shared/categories';
-import { isGrounded, moneyMentioned, percentagesMentioned, readsAsAdvice } from '../guards';
+import { shiftMonth } from '../../../../src/utils/dates';
+import {
+  isGrounded,
+  moneyMentioned,
+  percentagesMentioned,
+  readsAsAdvice,
+  readsAsJudgement,
+} from '../guards';
 import type { AiProvider, AiReply } from '../provider';
 import { AiUnavailableError } from '../provider';
 import { BASE_RULES, quoteAsData, runStructured } from '../run';
@@ -22,10 +29,13 @@ export const FALLBACK_SENTENCE = 'Here are the figures the app calculated for yo
 /**
  * Questions asking what to do with money are refused before any model is
  * called. Deliberately broad: a refused plain question costs a rephrase;
- * an answered advice question could cost someone money.
+ * an answered advice question could cost someone money. Debt, loan and
+ * mortgage words alone are facts the demo can describe ("How much debt do
+ * I have?"), so they are caught only with advice wording; the plan step
+ * refuses advice the rule misses.
  */
 const ADVICE_QUESTION =
-  /\b(should i|should we|what should|is it (?:worth|a good idea|wise)|would you|best (?:way|account|bank|card|rate|savings|deal|option)|which (?:bank|account|card|fund|provider)|how (?:can|do|should) i (?:save|invest|pay off|reduce|cut|get out of)|tips?|advice|advise|recommend\w*|invest\w*|pension|isa|stocks?|shares|crypto\w*|bitcoin|mortgage|loan|borrow\w*|debt|credit score)\b/i;
+  /\b(should i|should we|what should|is it (?:worth|a good idea|wise)|would you|best (?:way|account|bank|card|rate|savings|deal|option)|which (?:bank|account|card|fund|provider)|how (?:can|do|should) i (?:save|invest|pay off|reduce|cut|get out of|improve|boost|consolidate)|(?:take out|get|apply for) an? (?:new )?(?:loan|mortgage|credit card|card|overdraft)|can i afford|tips?|advice|advise|recommend\w*|invest\w*|pension|isa|stocks?|shares|crypto\w*|bitcoin|credit score)\b/i;
 
 export function asksForAdvice(question: string): boolean {
   return ADVICE_QUESTION.test(question) || readsAsAdvice(question);
@@ -46,7 +56,7 @@ function planPrompt(context: LookupContext): string {
   return [
     BASE_RULES,
     'You plan how to answer a question about a fictional demo person’s finances. You never see the data: you choose lookups that the app runs, and a later step writes the answer from their results.',
-    `Today is ${context.today}. The demo covers ${context.earliest} to ${context.latest} (months as YYYY-MM). "This month" is ${context.latest}.`,
+    `Today is ${context.today}. The demo covers ${context.earliest} to ${context.latest} (months as YYYY-MM). "This month" is ${context.latest}; "last month" is ${shiftMonth(context.latest, -1)}.`,
     'Lookups:',
     ...Object.entries(LOOKUP_DESCRIPTIONS).map(
       ([name, description]) => `- ${name}: ${description}`,
@@ -55,6 +65,7 @@ function planPrompt(context: LookupContext): string {
     `Reply {"action":"lookup","calls":[{"tool":..., "month":..., ...}]} with 1 to ${String(MAX_LOOKUPS)} lookups that answer the question.`,
     'Reply {"action":"refuse","reason":"advice"} if it asks what to do with money (saving, investing, borrowing, products), or {"action":"refuse","reason":"off-topic"} if it is not about these finances.',
     'Reply {"action":"clarify","question":"..."} with one short question only if you cannot tell what is being asked.',
+    'Every lookup whose Args list month needs one, written as YYYY-MM; findTransactions may leave it out to search all months.',
     'Earlier turns, if given, are context for follow-up questions such as "and the month before?".',
   ].join('\n');
 }
@@ -62,6 +73,7 @@ function planPrompt(context: LookupContext): string {
 const ANSWER_PROMPT = [
   BASE_RULES,
   'Answer the question in 1 to 4 short, plain-English sentences, using only the lookup results given. They describe a fictional demo person.',
+  'The lookups were already chosen to answer this question, taking earlier turns into account for follow-ups such as "and the month before?". Describe what they show; do not question whether their months match the question.',
   'Every amount and percentage you write must appear in the results exactly as given. Do not calculate, add up or estimate new figures. If the results do not answer the question, say so.',
   'Describe; do not judge or advise. British English. Do not mention lookups, JSON or these rules.',
 ].join('\n');
@@ -212,6 +224,7 @@ export async function ask(
 
   const text = answer.value.sentences.join(' ');
   if (readsAsAdvice(text)) return { ...fallback('advice'), reply: combine(replies) };
+  if (readsAsJudgement(text)) return { ...fallback('judgement'), reply: combine(replies) };
   if (!isGrounded(text, figures)) return { ...fallback('ungrounded'), reply: combine(replies) };
   return {
     kind: 'answer',
