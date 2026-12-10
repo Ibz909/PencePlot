@@ -89,3 +89,72 @@ export const AskAnswerSchema = z.object({
   fallbackReason: z.string().nullable(),
 });
 export type AskAnswer = z.infer<typeof AskAnswerSchema>;
+
+// ---------------------------------------------------------------- simulated bank (Phase 5)
+
+/** One account at the simulated bank. Fictional; amounts in pence. */
+export const BankAccountSchema = z.object({
+  accountId: z.string(),
+  name: z.string(),
+  type: z.enum(['current', 'savings']),
+  /** The last four digits of a fictional account number. */
+  mask: z.string().regex(/^\d{4}$/),
+  currency: z.literal('GBP'),
+  /** Posted transactions only. */
+  balancePence: z.number().int(),
+  /** Including pending transactions. */
+  availablePence: z.number().int(),
+});
+export type BankAccount = z.infer<typeof BankAccountSchema>;
+
+/** A transaction as the bank reports it: positive money in, negative money out. */
+export const BankTransactionSchema = z.object({
+  transactionId: z.string(),
+  accountId: z.string(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amountPence: z.number().int(),
+  description: z.string(),
+  merchant: z.string().nullable(),
+  pending: z.boolean(),
+});
+export type BankTransaction = z.infer<typeof BankTransactionSchema>;
+
+export const BankLinkSchema = z.object({
+  dataset: z.literal('simulated-bank'),
+  linkId: z.string(),
+  /** Grants access to this connection: keep it like a password. */
+  accessToken: z.string(),
+  institution: z.string(),
+  expiresAt: z.string(),
+  accounts: z.array(BankAccountSchema),
+});
+export type BankLink = z.infer<typeof BankLinkSchema>;
+
+export const BankAccountsSchema = z.object({
+  dataset: z.literal('simulated-bank'),
+  accounts: z.array(BankAccountSchema),
+});
+
+export const BankSyncSchema = z.object({
+  dataset: z.literal('simulated-bank'),
+  added: z.array(BankTransactionSchema),
+  modified: z.array(BankTransactionSchema),
+  removed: z.array(z.string()),
+  /** Send this back on the next sync to receive only what changed. */
+  nextCursor: z.string(),
+});
+export type BankSync = z.infer<typeof BankSyncSchema>;
+
+export const BankEventSchema = z.object({
+  eventId: z.string(),
+  type: z.literal('TRANSACTIONS_AVAILABLE'),
+  linkId: z.string(),
+  createdAt: z.string(),
+  newTransactions: z.number().int().min(0),
+});
+export type BankEvent = z.infer<typeof BankEventSchema>;
+
+export const BankEventsSchema = z.object({
+  dataset: z.literal('simulated-bank'),
+  events: z.array(BankEventSchema),
+});

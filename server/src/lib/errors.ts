@@ -10,6 +10,10 @@ export type ErrorCode =
   | 'RATE_LIMITED'
   | 'CONFIG_INVALID'
   | 'AI_UNAVAILABLE'
+  | 'UNAUTHORIZED'
+  | 'IDEMPOTENCY_CONFLICT'
+  | 'BANK_UNAVAILABLE'
+  | 'BANK_LIMIT_REACHED'
   | 'INTERNAL';
 
 /** Every error response has this shape. */
@@ -20,7 +24,7 @@ export interface ErrorBody {
     requestId: string;
     /** Field-level problems, for validation errors only. */
     details?: { path: string; message: string }[];
-    /** Why the AI couldn't answer, for AI_UNAVAILABLE only. */
+    /** Why the AI (or bank) couldn't answer, for AI_UNAVAILABLE and BANK_UNAVAILABLE only. */
     reason?: string;
   };
 }

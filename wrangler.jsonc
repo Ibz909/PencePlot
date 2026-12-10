@@ -1,6 +1,9 @@
 // The PencePlot API Worker. Local development only (`npm run worker:dev`).
 // The default setup has no bindings, accounts, secrets or paid features: AI
-// requests use a mock. `npm run worker:dev:ai` (the "ai" environment below)
+// requests use a mock. The simulated bank needs WEBHOOK_SIGNING_SECRET in
+// .dev.vars (see .dev.vars.example) and keeps its data in memory locally; a
+// KV namespace (BANK_KV) is added only when deploying is approved.
+// `npm run worker:dev:ai` (the "ai" environment below)
 // is the only setup that reaches Cloudflare. Deploying is a later,
 // separately approved step, on the Workers Free plan with no payment method.
 {

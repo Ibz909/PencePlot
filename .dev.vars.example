@@ -1,0 +1,6 @@
+# Copy to .dev.vars (ignored by git) for `npm run worker:dev`.
+# Signs and verifies the simulated bank's webhooks. Use your own long random
+# value, for example from: openssl rand -hex 32
+# Once deployed it is set with `wrangler secret put WEBHOOK_SIGNING_SECRET`,
+# never in wrangler.jsonc or a VITE_* variable.
+WEBHOOK_SIGNING_SECRET=replace-with-a-long-random-value

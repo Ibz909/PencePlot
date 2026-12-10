@@ -8,11 +8,13 @@ import { version } from '../../package.json';
 import type { AppEnv, AppOptions } from './env';
 import { ApiError, errorBody } from './lib/errors';
 import { consoleLogger } from './lib/logger';
+import { createMemoryKv } from './lib/kv';
 import { createMemoryRateLimiter } from './lib/memoryRateLimiter';
 import { config } from './middleware/config';
 import { RATE_LIMIT_WINDOW_SECONDS, rateLimit } from './middleware/rateLimit';
 import { requestContext } from './middleware/requestContext';
 import { aiRoutes } from './routes/v1/ai';
+import { bankRoutes, WEBHOOK_PATH } from './routes/v1/bank';
 import { demoSummaryRoutes } from './routes/v1/demoSummary';
 import { healthRoutes } from './routes/v1/health';
 
@@ -33,6 +35,12 @@ const ALLOWED_METHODS: Readonly<Record<string, string>> = {
   [`${API_PREFIX}/ai/parse-transaction`]: 'POST',
   [`${API_PREFIX}/ai/categorise`]: 'POST',
   [`${API_PREFIX}/ai/ask`]: 'POST',
+  [`${API_PREFIX}/bank/link`]: 'POST, DELETE',
+  [`${API_PREFIX}/bank/accounts`]: 'GET',
+  [`${API_PREFIX}/bank/transactions/sync`]: 'POST',
+  [`${API_PREFIX}/bank/sandbox/simulate`]: 'POST',
+  [`${API_PREFIX}/bank/events`]: 'GET',
+  [`${API_PREFIX}${WEBHOOK_PATH}`]: 'POST',
 };
 
 export function createApp({
@@ -47,6 +55,9 @@ export function createApp({
     windowMs: RATE_LIMIT_WINDOW_SECONDS * 1000,
   }),
   aiProvider,
+  bankKv = createMemoryKv(),
+  webhookTransport,
+  webhookDelaysMs,
 }: AppOptions = {}) {
   const app = new OpenAPIHono<AppEnv>({
     // Invalid input gets the same envelope as every other error.
@@ -87,9 +98,9 @@ export function createApp({
     cors({
       origin: (origin, c: Context<AppEnv>) =>
         c.var.config.allowedOrigins.includes(origin) ? origin : null,
-      allowMethods: ['GET', 'POST', 'OPTIONS'],
-      allowHeaders: ['Content-Type'],
-      exposeHeaders: ['X-Request-Id', 'Retry-After'],
+      allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+      allowHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+      exposeHeaders: ['X-Request-Id', 'Retry-After', 'Idempotent-Replayed'],
       maxAge: 600,
     }),
   );
@@ -116,6 +127,20 @@ export function createApp({
   app.route(API_PREFIX, healthRoutes(now));
   app.route(API_PREFIX, aiRoutes(now, aiProvider));
   app.route(API_PREFIX, demoSummaryRoutes(now));
+  app.route(
+    API_PREFIX,
+    bankRoutes({
+      now,
+      // The in-memory store is for development only: once deployed, each
+      // isolate would have its own, so the BANK_KV binding is required.
+      kvFor: (c) => c.env.BANK_KV ?? (c.var.config.environment === 'development' ? bankKv : null),
+      // A Worker can't fetch its own address, so webhooks are handed to the
+      // app in memory: still a signed HTTP request through every check.
+      deliver: (request, env) =>
+        webhookTransport?.(request, env) ?? Promise.resolve(app.fetch(request, env)),
+      ...(webhookDelaysMs ? { webhookDelaysMs } : {}),
+    }),
+  );
   app.doc31(`${API_PREFIX}/openapi.json`, {
     openapi: '3.1.0',
     info: {
