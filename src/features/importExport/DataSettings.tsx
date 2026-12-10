@@ -22,9 +22,10 @@ import {
 import type { RestoreDialogState } from './RestoreDialog';
 import { RestoreDialog } from './RestoreDialog';
 import { downloadTextFile, exportFileName } from './download';
+import { guessMapping } from './columnMapping';
 import type { ImportDialogState } from './ImportDialog';
 import { ImportDialog } from './ImportDialog';
-import { MAX_IMPORT_BYTES, planImport } from './importPlan';
+import { isPencePlotLayout, MAX_IMPORT_BYTES, planImport, readCsvFile } from './importPlan';
 import { transactionsToCsv } from './transactionCsv';
 
 /** "116 transactions, 5 budgets and 2 savings goals are stored in this browser." */
@@ -115,6 +116,22 @@ export function DataSettings() {
       return;
     }
     const text = await file.text();
+    const read = readCsvFile(text);
+    if (!read.ok) {
+      setDialog({ status: 'error', fileName: file.name, error: read.error });
+      return;
+    }
+    // Any other layout (a bank's statement, say) has its columns matched first.
+    if (!isPencePlotLayout(read.file.headers)) {
+      setDialog({
+        status: 'mapping',
+        fileName: file.name,
+        text,
+        file: read.file,
+        mapping: guessMapping(read.file.headers, read.file.rows.slice(0, 20)),
+      });
+      return;
+    }
     const result = planImport(text, transactions);
     setDialog(
       result.ok
@@ -160,7 +177,8 @@ export function DataSettings() {
           description="Add transactions from a CSV file. You’ll see a preview before anything is added."
           detail={
             <p className="mt-1 text-xs text-muted-foreground">
-              Columns: Date, Type, Amount, Category, Description and, optionally, Notes.
+              PencePlot’s own exports import directly. For other files, such as a bank statement,
+              you match the columns first.
             </p>
           }
         >
@@ -243,6 +261,22 @@ export function DataSettings() {
         state={dialog}
         onCancel={() => {
           setDialog({ status: 'closed' });
+        }}
+        onMapped={(from, mapping) => {
+          const result = planImport(from.text, transactions, mapping);
+          setDialog(
+            result.ok
+              ? {
+                  status: 'preview',
+                  fileName: from.fileName,
+                  plan: result.plan,
+                  back: { ...from, mapping },
+                }
+              : { status: 'error', fileName: from.fileName, error: result.error },
+          );
+        }}
+        onBack={(to) => {
+          setDialog(to);
         }}
         onConfirm={(plan) => {
           const result = importTransactions(plan.ready);

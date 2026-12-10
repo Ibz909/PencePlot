@@ -157,11 +157,11 @@ describe('Importing', () => {
 
     await user.upload(
       screen.getByLabelText('Choose a CSV file to import'),
-      new File(['Date,Description\n2026-11-01,Bus'], 'wrong.csv', { type: 'text/csv' }),
+      new File(['Date,Description\n'], 'empty.csv', { type: 'text/csv' }),
     );
 
     const dialog = within(screen.getByRole('dialog', { name: 'This file can’t be imported' }));
-    expect(dialog.getByText(/missing these columns: Type, Amount and Category/)).toBeVisible();
+    expect(dialog.getByText('The file has no transactions to import.')).toBeVisible();
   });
 
   it('offers no import button when nothing is new', async () => {

@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5b)._
+_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5c)._
 
 ## Current phase
 
-**Phase 5b: the simulated bank in the app (demo mode).** Built, in review. 5a is merged (PR #53).
+**Phase 5c: CSV column mapping.** Built, in review. 5a and 5b are merged (PRs #53 and #54).
 
 ## Completed
 
@@ -173,7 +173,7 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5b)._
   - Idempotency-Key on simulated activity, scoped to the connection; reuse for a different request is refused.
   - KV: in memory locally and in tests; the `BANK_KV` binding is required once deployed (not added yet).
   - `WEBHOOK_SIGNING_SECRET` is a Worker secret, in `.dev.vars` locally (ignored by git); `.dev.vars.example` shows the format.
-- **5b, the simulated bank in the app (built, in review). Demo mode only; no new packages, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
+- **5b, the simulated bank in the app (merged, PR #54). Demo mode only; no new packages, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
   - A "Simulated bank" section in Settings, shown only in demo mode on a build with an API (so not on the live site yet): connect, both accounts with balances, sync, simulate activity, and disconnect.
   - Sync adds posted transactions from the current account to the demo, each once; pending payments are added after they post. Transfers to savings become the app's transfer kind. Categories come from the local rules, otherwise Other.
   - Webhook news: while the section is on screen and the tab is visible, the app checks `GET /bank/events` every 30 seconds (and when the tab becomes visible) and says how many new transactions are ready to sync.
@@ -182,6 +182,14 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5b)._
   - **Storage v7:** transactions gain an optional `source` (`simulated-bank` and the bank's transaction ID). The migration changes no existing record. Imported rows show a "Simulated bank" label.
   - Server: bank transactions gain `isTransfer`.
   - 1,181 tests in 102 files (38 new). Tried end to end in the browser against the local Worker, desktop and phone width.
+
+- **5c, CSV column mapping (built, in review). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
+  - A file without PencePlot's own column names (a bank statement, say) gets a "Match the columns" step before the usual preview: date and its format, one signed amount column or separate money in and out columns, description, and optional merchant, category and notes.
+  - Guesses come from common header names and the dates themselves; DD/MM is assumed when a date could be read either way. A live preview shows the first rows as they will be saved.
+  - Each mapped row is turned into PencePlot's row shape and checked by the existing `validateCsvRow`, so imports meet the form's rules. Amounts like "£1,234.56", "-12.30", "(12.30)" and "0.00" in an unused column are understood; a row with both money in and out is reported.
+  - Categories: the file's own if PencePlot has one by that name for that type, otherwise the local rules, otherwise Other. Column choices aren't remembered between imports.
+  - PencePlot's own exports skip the step, as before.
+  - 1,216 tests in 104 files (35 new). Tried in the browser at desktop and phone width.
 
 ## Decisions pending
 
@@ -206,4 +214,4 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5b)._
 
 ## Next recommended step
 
-Review and merge 5b. Next: plan 5c, CSV column mapping.
+Review and merge 5c. Next: plan 5d, spotting likely subscriptions.
