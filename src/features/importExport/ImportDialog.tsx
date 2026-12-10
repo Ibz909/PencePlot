@@ -1,12 +1,26 @@
 import { CircleAlert, CircleCheck, CopyMinus } from 'lucide-react';
+import { useEffect } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Dialog } from '../../components/ui/Dialog';
-import type { ImportPlan } from './importPlan';
+import type { ColumnMapping } from './columnMapping';
+import type { CsvFile, ImportPlan } from './importPlan';
+import { MappingStep } from './MappingStep';
+
+/** A file that needs its columns matched, and the choices so far. */
+export interface MappingState {
+  status: 'mapping';
+  fileName: string;
+  text: string;
+  file: CsvFile;
+  mapping: ColumnMapping;
+}
 
 export type ImportDialogState =
   | { status: 'closed' }
   | { status: 'error'; fileName: string; error: string }
-  | { status: 'preview'; fileName: string; plan: ImportPlan };
+  | MappingState
+  /** `back` returns to the column choices this plan was made with. */
+  | { status: 'preview'; fileName: string; plan: ImportPlan; back?: MappingState };
 
 const plural = (n: number, word: string) =>
   `${n.toLocaleString('en-GB')} ${word}${n === 1 ? '' : 's'}`;
@@ -29,11 +43,24 @@ export function ImportDialog({
   state,
   onCancel,
   onConfirm,
+  onMapped,
+  onBack,
 }: {
   state: ImportDialogState;
   onCancel: () => void;
   onConfirm: (plan: ImportPlan) => void;
+  /** The user has matched the columns: check every row with this mapping. */
+  onMapped: (from: MappingState, mapping: ColumnMapping) => void;
+  onBack: (to: MappingState) => void;
 }) {
+  // Moving between steps removes the button that was pressed, so put focus
+  // on the new step's first control rather than leaving it on the page.
+  useEffect(() => {
+    if (state.status === 'mapping' || state.status === 'preview') {
+      document.querySelector<HTMLElement>('dialog[open] [data-autofocus]')?.focus();
+    }
+  }, [state.status]);
+
   if (state.status === 'error' || state.status === 'closed') {
     return (
       <Dialog
@@ -52,7 +79,22 @@ export function ImportDialog({
     );
   }
 
-  const { plan, fileName } = state;
+  if (state.status === 'mapping') {
+    return (
+      <Dialog open onClose={onCancel} title="Match the columns" description={state.fileName}>
+        <MappingStep
+          file={state.file}
+          initial={state.mapping}
+          onCancel={onCancel}
+          onContinue={(mapping) => {
+            onMapped(state, mapping);
+          }}
+        />
+      </Dialog>
+    );
+  }
+
+  const { plan, fileName, back } = state;
   const ready = plan.ready.length;
 
   return (
@@ -114,7 +156,22 @@ export function ImportDialog({
       )}
 
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={onCancel}>
+        {back && (
+          <Button
+            variant="ghost"
+            className="sm:mr-auto"
+            onClick={() => {
+              onBack(back);
+            }}
+          >
+            Back to columns
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          onClick={onCancel}
+          {...(ready === 0 ? { 'data-autofocus': true } : {})}
+        >
           {ready === 0 ? 'Close' : 'Cancel'}
         </Button>
         {ready > 0 && (

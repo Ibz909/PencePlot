@@ -120,6 +120,7 @@ server/
   - The connection (access token, expiry, cursor, the account to import) lives in `sessionStorage` (`finance-tracker:bank-session`) through an observable store, so the Settings section, the demo reset and the mode switch agree. It is never in localStorage, backups or personal mode.
   - `src/features/bank/fromBank.ts` is a pure function from bank transactions to demo transactions: posted ones from the current account, each bank transaction ID once (the stored `source`), transfers as the transfer kind, categories from the local rules. Imports use the existing `transactionsImported` action, so the reducer is unchanged.
   - Webhook news reaches the browser by polling `GET /bank/events` every 30 seconds while the section is visible: the browser can't receive a webhook itself, so the Worker receives it and holds the event.
+- **As built in Phase 5c (10 Dec 2026), CSV column mapping (browser only):** `src/features/importExport/columnMapping.ts` guesses which column holds what, reads dates in four formats and signed or split amounts, and turns each row into PencePlot's own row shape; `planImport` takes the mapping and runs every row through the existing `validateCsvRow`. The import dialog adds a "Match the columns" step for files that don't use PencePlot's column names. No storage, server or dependency change.
 - **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key (`WEBHOOK_SIGNING_SECRET`) is a Worker secret, in `.dev.vars` locally (ignored by git; `.dev.vars.example` shows the format), and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
@@ -163,6 +164,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 - **Phase 4 follow-ups (10 Dec 2026):** the plan step returns `restated`, a stand-alone version of the question, which the answer step gets instead of the original; a missing month gets its own message; more judgement phrases.
 - **Phase 5a (10 Dec 2026):** the simulated bank and its webhook receiver, server only (section 5).
 - **Phase 5b (10 Dec 2026):** the simulated bank in the app, demo mode only; storage v7 adds an optional `source` to transactions (section 5).
+- **Phase 5c (10 Dec 2026):** CSV column mapping for files in other layouts, in the browser (section 5).
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.
