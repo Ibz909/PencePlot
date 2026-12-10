@@ -1,4 +1,4 @@
-import { Repeat } from 'lucide-react';
+import { Landmark, Repeat } from 'lucide-react';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { RowMenu } from '../../components/ui/RowMenu';
 import type { Transaction } from '../../models/transaction';
@@ -102,6 +102,15 @@ function TransactionRow({
                 <>
                   {' · '}
                   <Repeat aria-hidden="true" className="inline size-3 align-[-1px]" /> Recurring
+                </>
+              )}
+              {transaction.source && (
+                <>
+                  {' · '}
+                  <span className="whitespace-nowrap">
+                    <Landmark aria-hidden="true" className="inline size-3 align-[-1px]" /> Simulated
+                    bank
+                  </span>
                 </>
               )}
               {showDate && (

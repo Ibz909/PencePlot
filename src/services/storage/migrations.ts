@@ -19,6 +19,9 @@ export type Migration = (data: unknown) => unknown;
  *          removed, with any deposits into a removed demo goal. This is
  *          the one deliberate removal: the records were generated, and
  *          demo mode makes them again. Records without the flag are kept.
+ *   6 → 7  Transactions gain optional `source`, naming the bank transaction
+ *          an import came from (the simulated bank, Phase 5b). Existing
+ *          records need no change: absent means entered or imported by hand.
  */
 export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   1: (data) => (isRecord(data) ? { ...data, budgets: [] } : data),
@@ -26,6 +29,7 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   3: (data) => (isRecord(data) ? { ...data, savingsGoals: [], goalContributions: [] } : data),
   4: (data) => data,
   5: removeDemoRecords,
+  6: (data) => data,
 };
 
 const COLLECTIONS = [

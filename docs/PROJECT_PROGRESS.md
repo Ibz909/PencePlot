@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5a)._
+_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5b)._
 
 ## Current phase
 
-**Phase 5a: the simulated bank (server).** Built, in review. Phase 4 is complete and merged (PRs #48–#52).
+**Phase 5b: the simulated bank in the app (demo mode).** Built, in review. 5a is merged (PR #53).
 
 ## Completed
 
@@ -166,13 +166,22 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5a)._
 ## Phase 5 progress
 
 - **Plan approved 10 Dec 2026:** 5a the simulated bank on the server, 5b the bank in the app (demo mode), 5c CSV column mapping, 5d spotting likely subscriptions. Plaid Sandbox is left out for now. Each part is its own PR.
-- **5a, the simulated bank (built, in review). Server only; no new packages, no deployment, no Cloudflare account used, £0.**
+- **5a, the simulated bank (merged, PR #53). Server only; no new packages, no deployment, no Cloudflare account used, £0.**
   - Routes under `/api/v1/bank`: connect, accounts, cursor-based sync, simulate activity, pending events and disconnect, plus `POST /api/v1/webhooks/bank`. All fictional GBP data; nothing touches a real bank.
   - Access tokens: 32 random bytes as a Bearer token, never in URLs or logs, stored only as a SHA-256 hash; connections expire after 24 hours.
   - Webhooks: HMAC-SHA256 signed with a timestamp, verified in constant time, refused after 5 minutes, each event ID recorded once; failed deliveries retried twice with growing waits.
   - Idempotency-Key on simulated activity, scoped to the connection; reuse for a different request is refused.
   - KV: in memory locally and in tests; the `BANK_KV` binding is required once deployed (not added yet).
   - `WEBHOOK_SIGNING_SECRET` is a Worker secret, in `.dev.vars` locally (ignored by git); `.dev.vars.example` shows the format.
+- **5b, the simulated bank in the app (built, in review). Demo mode only; no new packages, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
+  - A "Simulated bank" section in Settings, shown only in demo mode on a build with an API (so not on the live site yet): connect, both accounts with balances, sync, simulate activity, and disconnect.
+  - Sync adds posted transactions from the current account to the demo, each once; pending payments are added after they post. Transfers to savings become the app's transfer kind. Categories come from the local rules, otherwise Other.
+  - Webhook news: while the section is on screen and the tab is visible, the app checks `GET /bank/events` every 30 seconds (and when the tab becomes visible) and says how many new transactions are ready to sync.
+  - Retrying a failed "Simulate activity" reuses its Idempotency-Key, so it can never make activity twice.
+  - The connection (token, cursor, expiry) is kept in **sessionStorage** only; it ends, on the server too, when the demo is reset or you switch to your own data.
+  - **Storage v7:** transactions gain an optional `source` (`simulated-bank` and the bank's transaction ID). The migration changes no existing record. Imported rows show a "Simulated bank" label.
+  - Server: bank transactions gain `isTransfer`.
+  - 1,181 tests in 102 files (38 new). Tried end to end in the browser against the local Worker, desktop and phone width.
 
 ## Decisions pending
 
@@ -197,4 +206,4 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5a)._
 
 ## Next recommended step
 
-Review and merge 5a. Next: plan 5b, the simulated bank in the app (it needs the storage decision: an optional `source` field on transactions, schema v7).
+Review and merge 5b. Next: plan 5c, CSV column mapping.

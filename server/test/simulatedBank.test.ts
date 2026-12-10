@@ -43,6 +43,17 @@ describe('simulated bank data', () => {
     expect(link.transactions.find((t) => t.description === 'Rent')?.amountPence).toBeLessThan(0);
   });
 
+  it('marks only the transfers between the two accounts as transfers', () => {
+    const transfers = link.transactions.filter((t) => t.isTransfer);
+    expect(transfers.length).toBeGreaterThanOrEqual(2);
+    expect(transfers.every((t) => t.description.startsWith('Transfer'))).toBe(true);
+    expect(
+      link.transactions
+        .filter((t) => !t.isTransfer)
+        .some((t) => t.description.startsWith('Transfer')),
+    ).toBe(false);
+  });
+
   it('works out balances from the opening balance and posted transactions', () => {
     const [current] = accountsOf(link);
     const own = link.transactions.filter((t) => t.accountId === current?.accountId);

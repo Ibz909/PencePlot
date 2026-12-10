@@ -45,6 +45,9 @@ const TransactionSchema = z
     description: z.string().openapi({ example: 'Coffee' }),
     merchant: z.string().nullable().openapi({ example: 'Corner Café' }),
     pending: z.boolean(),
+    isTransfer: z
+      .boolean()
+      .openapi({ description: 'Money moved between the holder’s own accounts' }),
   })
   .openapi('BankTransaction');
 

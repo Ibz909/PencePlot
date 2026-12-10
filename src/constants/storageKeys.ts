@@ -17,3 +17,12 @@ export const STORAGE_KEYS = {
   /** Which data set is showing: "personal" (default) or "demo". */
   mode: 'finance-tracker:mode',
 } as const;
+
+/**
+ * sessionStorage keys: kept only while the tab is open. The simulated
+ * bank's access token lives here, never in localStorage.
+ */
+export const SESSION_KEYS = {
+  /** The demo's connection to the simulated bank: token, expiry and sync cursor. */
+  bank: 'finance-tracker:bank-session',
+} as const;
