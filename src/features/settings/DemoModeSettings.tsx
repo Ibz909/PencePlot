@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { useAppDispatch, useClock } from '../../hooks/useAppData';
+import { useBankSession, useEndBankConnection } from '../../hooks/useBankClient';
 import { useDemoModeActions } from '../../hooks/useDemoModeActions';
 import { useToast } from '../../hooks/useToast';
 import { generateDemoData } from '../../shared/demo/demoData';
@@ -14,6 +15,8 @@ export function DemoModeSettings() {
   const dispatch = useAppDispatch();
   const clock = useClock();
   const { showToast } = useToast();
+  const endBankConnection = useEndBankConnection();
+  const { session: bankSession } = useBankSession();
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   return (
@@ -50,7 +53,9 @@ export function DemoModeSettings() {
       <ConfirmDialog
         open={confirmingReset}
         title="Reset demo data?"
-        description="Your changes to the demo are replaced with fresh fictional data. Your own data is not affected."
+        description={`Your changes to the demo are replaced with fresh fictional data${
+          bankSession ? ', and the simulated bank is disconnected' : ''
+        }. Your own data is not affected.`}
         confirmLabel="Reset demo data"
         onCancel={() => {
           setConfirmingReset(false);
@@ -58,6 +63,8 @@ export function DemoModeSettings() {
         onConfirm={() => {
           const date = clock();
           // Only reachable in demo mode, so this replaces the demo data alone.
+          // The fresh demo starts unconnected, like the first time.
+          endBankConnection();
           dispatch({
             type: 'dataRestored',
             data: generateDemoData(date),

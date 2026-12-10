@@ -124,6 +124,7 @@ function makeTransaction(
   merchant: string | null,
   batch: number,
   pending = false,
+  isTransfer = false,
 ): StoredTransaction {
   return {
     transactionId: `txn_${rng.hex(16)}`,
@@ -133,6 +134,7 @@ function makeTransaction(
     description,
     merchant,
     pending,
+    isTransfer,
     addedIn: batch,
     updatedIn: batch,
   };
@@ -210,6 +212,8 @@ export function newLink(seed: number, linkId: string, now: Date): LinkState {
           'Transfer to Easy Saver',
           null,
           0,
+          false,
+          true,
         ),
         makeTransaction(
           rng,
@@ -219,6 +223,8 @@ export function newLink(seed: number, linkId: string, now: Date): LinkState {
           'Transfer from Everyday Current Account',
           null,
           0,
+          false,
+          true,
         ),
       );
     }

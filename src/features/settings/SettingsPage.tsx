@@ -1,5 +1,6 @@
 import { Database } from 'lucide-react';
 import { useDataMode } from '../../hooks/useDataMode';
+import { BankSettings } from '../bank/BankSettings';
 import { DataSettings } from '../importExport/DataSettings';
 import { AboutSettings } from './AboutSettings';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -27,6 +28,7 @@ export function SettingsPage() {
         <DataSettings />
       )}
       <DemoModeSettings />
+      <BankSettings />
       {!demo && <ResetDataSettings />}
       <AboutSettings />
     </div>

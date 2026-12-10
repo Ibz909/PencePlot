@@ -3,12 +3,16 @@ import userEvent from '@testing-library/user-event';
 import type { RouteObject } from 'react-router';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { AiClientContext } from '../context/aiClientContext';
+import { BankClientContext, BankSessionContext } from '../context/bankClientContext';
 import { DataModeProvider } from '../context/DataModeProvider';
 import { ReportingMonthProvider } from '../context/ReportingMonthProvider';
 import { ThemeProvider } from '../context/ThemeProvider';
 import { ToastProvider } from '../context/ToastProvider';
 import { TransactionDialogProvider } from '../context/TransactionDialogProvider';
+import type { BankSessionStore } from '../features/bank/bankSession';
+import { createBankSessionStore } from '../features/bank/bankSession';
 import type { AiClient } from '../services/api/aiClient';
+import type { BankClient } from '../services/api/bankClient';
 import type { DataRepository } from '../services/storage/DataRepository';
 import { createMemoryRepository } from '../services/storage/memoryRepository';
 import type { DataMode } from '../services/storage/modeStore';
@@ -33,6 +37,10 @@ interface Options {
   basename?: string;
   /** The demo AI client. Defaults to none, as on a site without an API. */
   aiClient?: AiClient | null;
+  /** The simulated bank's client. Defaults to none, as on a site without an API. */
+  bankClient?: BankClient | null;
+  /** Where the bank connection is kept. Defaults to a fresh store over an in-memory Storage. */
+  bankSessions?: BankSessionStore;
 }
 
 /**
@@ -49,6 +57,8 @@ export function renderRoute(
     routes = eagerRoutes,
     basename,
     aiClient = null,
+    bankClient = null,
+    bankSessions = memoryBankSessions(),
   }: Options = {},
 ) {
   const router = createMemoryRouter(routes, {
@@ -63,25 +73,56 @@ export function renderRoute(
     repository,
     demoRepository,
     modeStore,
+    bankSessions,
     ...render(
       <AiClientContext value={aiClient}>
-        <ThemeProvider>
-          <ToastProvider>
-            <DataModeProvider
-              personalRepository={repository}
-              demoRepository={demoRepository}
-              modeStore={modeStore}
-              clock={() => now}
-            >
-              <TransactionDialogProvider>
-                <ReportingMonthProvider now={now}>
-                  <RouterProvider router={router} />
-                </ReportingMonthProvider>
-              </TransactionDialogProvider>
-            </DataModeProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        <BankClientContext value={bankClient}>
+          <BankSessionContext value={bankSessions}>
+            <ThemeProvider>
+              <ToastProvider>
+                <DataModeProvider
+                  personalRepository={repository}
+                  demoRepository={demoRepository}
+                  modeStore={modeStore}
+                  clock={() => now}
+                >
+                  <TransactionDialogProvider>
+                    <ReportingMonthProvider now={now}>
+                      <RouterProvider router={router} />
+                    </ReportingMonthProvider>
+                  </TransactionDialogProvider>
+                </DataModeProvider>
+              </ToastProvider>
+            </ThemeProvider>
+          </BankSessionContext>
+        </BankClientContext>
       </AiClientContext>,
     ),
   };
+}
+
+/** A Storage kept in memory, for one test's sessionStorage. */
+export function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => {
+      items.clear();
+    },
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => {
+      items.delete(key);
+    },
+    setItem: (key, value) => {
+      items.set(key, value);
+    },
+  };
+}
+
+/** A bank connection store over its own in-memory Storage. */
+export function memoryBankSessions(storage: Storage = memoryStorage()): BankSessionStore {
+  return createBankSessionStore({ getStorage: () => storage });
 }

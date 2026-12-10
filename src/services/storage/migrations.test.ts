@@ -128,3 +128,16 @@ describe('5 → 6 (demo data moves to its own key)', () => {
     expect(MIGRATIONS[5]?.('nope')).toBe('nope');
   });
 });
+
+describe('6 → 7 (transactions gain an optional source)', () => {
+  it('changes nothing: absent means not imported from a bank', () => {
+    const v6 = {
+      transactions: [{ id: 't1', description: 'Coffee', isDemo: false }],
+      budgets: [],
+      recurringSchedules: [],
+      savingsGoals: [],
+      goalContributions: [],
+    };
+    expect(migrate(v6, 6, 7)).toEqual({ ok: true, data: v6 });
+  });
+});

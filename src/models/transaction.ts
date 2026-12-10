@@ -23,6 +23,13 @@ export const transactionKindSchema = z.enum(TRANSACTION_KINDS);
 export type TransactionKind = z.infer<typeof transactionKindSchema>;
 export const NOTES_MAX_LENGTH = 500;
 
+/** Where an imported transaction came from. Only the simulated bank so far. */
+export const transactionSourceSchema = z.object({
+  provider: z.literal('simulated-bank'),
+  transactionId: z.string().min(1).max(64),
+});
+export type TransactionSource = z.infer<typeof transactionSourceSchema>;
+
 /** Fields the user controls. Shared by the form and the stored record. */
 const editableFields = z.object({
   type: transactionTypeSchema,
@@ -104,6 +111,11 @@ export const transactionSchema = editableFields
     recurringScheduleId: idSchema.optional(),
     /** Fictional sample data; "Clear demo data" removes only these. */
     isDemo: z.boolean(),
+    /**
+     * The bank transaction this was imported from, so a repeated sync never
+     * adds it twice. Set by the app, never by the form. (Schema version 7.)
+     */
+    source: transactionSourceSchema.optional(),
   })
   .superRefine(checkCategory);
 export type Transaction = z.infer<typeof transactionSchema>;

@@ -116,6 +116,8 @@ export const BankTransactionSchema = z.object({
   description: z.string(),
   merchant: z.string().nullable(),
   pending: z.boolean(),
+  /** Money moved between the holder's own accounts, not spent or earned. */
+  isTransfer: z.boolean(),
 });
 export type BankTransaction = z.infer<typeof BankTransactionSchema>;
 
