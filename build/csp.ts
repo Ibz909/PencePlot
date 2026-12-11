@@ -28,6 +28,9 @@ export function contentSecurityPolicy(html: string, apiOrigin: string | null): s
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...(apiOrigin ? [apiOrigin] : [])],
     'object-src': ["'none'"],
+    // The app uses no iframes or web workers; refuse both outright.
+    'frame-src': ["'none'"],
+    'worker-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
   };

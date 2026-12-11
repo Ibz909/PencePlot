@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6b)._
+_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6c)._
 
 ## Current phase
 
-**Phase 6b: data lifecycle tests.** Built, in review. 6a merged (#59); Phase 5 is complete (PRs #53–#56).
+**Phase 6c: security review.** Built, in review. 6a (#59) and 6b (#60) merged; Phase 5 is complete (PRs #53–#56).
 
 ## Completed
 
@@ -209,18 +209,24 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6b)._
   - `src/features/privacy/storedItems.ts` lists every stored key; a test fails if a key in `STORAGE_KEYS` or `SESSION_KEYS` is missing from it. The stale-chunk reload key moved into `SESSION_KEYS`.
   - Reset all data now says it also removes recovery copies and that the demo and theme stay.
   - 1,260 tests in 107 files (11 new, including the page in the accessibility checks). Checked in the browser at desktop and phone width, dark and light.
-- **6b, data lifecycle tests (built, in review). Tests only; no app behaviour, storage or dependency change; £0.** Each uses the browser's real `localStorage` and `sessionStorage` through `src/test/browserStorage.ts`.
+- **6b, data lifecycle tests (merged in #60). Tests only; no app behaviour, storage or dependency change; £0.** Each uses the browser's real `localStorage` and `sessionStorage` through `src/test/browserStorage.ts`.
   - `dataLifecycle.test.tsx`: one of every kind of record (expense, income, refund, transfer, merchant, notes, bank-sourced, recurring-linked, overall and category budgets, a schedule, a goal with a deposit and a withdrawal) is backed up, reset and restored exactly; Replace restores the backup exactly and downloads a copy of what was there; CSV export and import keeps every field CSV carries, and a second import adds nothing.
   - `resetLeavesNothing.test.tsx`: after Reset, the only keys left are the (empty) data set, the demo, its recovery copy and the theme, and no stored value contains any personal text.
   - `storageInventory.test.tsx`: using every feature (own data, theme, a recovery copy, demo mode, Month in brief, Ask, the simulated bank, the reload guard) on every page writes only keys the privacy page lists, in the right storage; the bank token is never in `localStorage`. Checked that an unlisted key makes it fail.
   - `ownDataStaysLocal.test.tsx`: with an API configured and the real API clients, your own data makes no network request on any page, while adding a transaction (with a category suggestion), exporting or backing up; demo mode calls only the API.
   - Found: Reset stores an empty data set rather than removing the key (no records remain, so the wording is accurate). Tooling: ESLint now ignores `.wrangler/` (Wrangler's temporary files broke `npm run check` while the local Worker ran). Test setup now also clears `sessionStorage` between tests.
   - 1,268 tests in 111 files (8 new).
+- **6c, security review (built, in review). No app behaviour or storage change; £0.**
+  - `docs/SECURITY_REVIEW.md`: the OWASP Top 10 (2025) and the OWASP Top 10 for LLM apps (2025), each with evidence and a status, plus what was considered and not done, and open items C1–C5.
+  - Supply chain: GitHub Actions pinned to commit SHAs in `ci.yml` and `deploy.yml`; `.github/dependabot.yml` (monthly, grouped, npm and Actions); `npm audit --omit=dev --audit-level=high` in CI.
+  - Advisories fixed: Dependabot #57 (`cross-spawn` 7.1.2) and #58 (`minimatch` 11.0.12) merged first; Wrangler 4.170 → 4.173.1 brings `ws` 8.23.1. `npm audit` now finds 0 advisories, production and development.
+  - CSP: `frame-src 'none'` and `worker-src 'none'`. `upgrade-insecure-requests` was considered and left out (no gain on the live site; it would break the local HTTP preview).
+  - `SECURITY.md` (how to report privately). Draft `docs/PRIVACY_NOTICE.md` and `docs/TERMS.md`, marked as drafts with placeholders, not linked from the app.
+  - Risk register revision 3: S7, S8, S9, S14, P9 updated; S15 (clickjacking, accepted) and S16 (per-isolate rate limiter, for 7c) added.
 
 ## Decisions pending
 
 - None from Phase 4. Earlier ones still open:
-- Whether to override Wrangler's local `ws` version to a patched 8.x (development only).
 - Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
 - Whether a parsed draft whose category doesn't fit its type should keep the rest and leave the category blank, instead of being refused.
 
@@ -240,4 +246,4 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6b)._
 
 ## Next recommended step
 
-Review and merge 6b. Next: 6c, security review, then Phase 7.
+Review and merge 6c. Optional for the owner: turn on private vulnerability reporting (Settings → Code security). Next: plan Phase 7a, "Worth a look" insights.
