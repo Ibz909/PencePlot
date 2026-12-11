@@ -1,0 +1,31 @@
+# Version updates, monthly and grouped, so they arrive as a few reviewable
+# PRs rather than a stream. Security updates (switched on in the repository
+# settings) still arrive as soon as an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      development:
+        dependency-type: development
+        update-types: [minor, patch]
+      production:
+        dependency-type: production
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build(deps)
+      prefix-development: build(deps-dev)
+
+  # Keeps the SHA pins in .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci

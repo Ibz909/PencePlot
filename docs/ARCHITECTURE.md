@@ -98,7 +98,7 @@ server/
   - The client exists only when an API is configured: `VITE_API_BASE_URL` (a public address, never a secret), or the local Worker during development. A production build without it, like the live site today, has no AI features at all.
   - AI features appear only in demo mode: "Month in brief" on Overview (written on request, cached in memory per month and day) and "Describe it" in Add transaction (fills the form; nothing is saved until the person adds it).
   - Local category suggestions (`src/shared/categorisation`) run in the browser in both modes and send nothing.
-  - A Vite plugin (`build/csp.ts`) adds a meta Content Security Policy to production builds: only the app's own files, the inline theme script by its SHA-256 hash, and network calls to the app's origin and the API. `frame-ancestors` can't be set by a meta tag on GitHub Pages.
+  - A Vite plugin (`build/csp.ts`) adds a meta Content Security Policy to production builds: only the app's own files, the inline theme script by its SHA-256 hash, network calls to the app's origin and the API, and no plugins, frames or workers. `frame-ancestors` can't be set by a meta tag on GitHub Pages.
 - **As built in Phase 4a (3 Dec 2026), the assistant's server side:**
   - `POST /api/v1/ai/ask` with `{ question (≤ 300 characters), history? (≤ 3 earlier question/answer pairs) }`. The server stores nothing; the client sends the history it wants used.
   - **Structured replies, not native tool calling.** Workers AI's tool-calling output is poorly documented for the chosen models, so the assistant uses the same JSON-schema mode that 3c measured:
@@ -169,6 +169,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 - **Phase 5d (11 Dec 2026):** regular payments found in the history and offered as recurring items, in the browser (section 5).
 - **Phase 6a (11 Dec 2026):** a `/privacy` page describing what is stored and sent, driven by `STORED_ITEMS` (`src/features/privacy/storedItems.ts`), which a test keeps in step with the storage key constants.
 - **Phase 6b (11 Dec 2026):** data lifecycle tests against real browser storage (`src/features/privacy/*.test.tsx`, helper `src/test/browserStorage.ts`): backup, reset and restore round trips, what Reset leaves, an inventory of every stored key against `STORED_ITEMS`, and no network requests with your own data.
+- **Phase 6c (11 Dec 2026):** security review (`docs/SECURITY_REVIEW.md`); GitHub Actions pinned to commit SHAs, Dependabot config, production `npm audit` in CI; CSP adds `frame-src 'none'` and `worker-src 'none'`; `SECURITY.md`; draft privacy notice and terms in `docs/`.
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

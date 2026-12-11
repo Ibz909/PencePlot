@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+# Every action is pinned to a full commit SHA (a tag can be moved to other
+# code; a SHA can't). Dependabot proposes updates; see .github/dependabot.yml.
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -20,16 +23,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      # Fails on a high or critical advisory in anything that ships to
+      # visitors. Development-only advisories are left to Dependabot, so a
+      # bug in a local tool can't block a deploy.
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Type check
         run: npm run typecheck

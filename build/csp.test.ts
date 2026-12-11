@@ -27,11 +27,18 @@ describe('Content Security Policy', () => {
 
   it('allows only the app itself, plus the API when configured', () => {
     expect(contentSecurityPolicy('', null)).toBe(
-      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'self'; form-action 'self'",
     );
     expect(contentSecurityPolicy('', 'https://api.example.dev')).toContain(
       "connect-src 'self' https://api.example.dev;",
     );
+  });
+
+  it('refuses plugins, frames and workers, none of which the app uses', () => {
+    const policy = contentSecurityPolicy('', null);
+    for (const directive of ['object-src', 'frame-src', 'worker-src']) {
+      expect(policy).toContain(`${directive} 'none'`);
+    }
   });
 
   it('adds the policy straight after the charset, before any script', () => {
