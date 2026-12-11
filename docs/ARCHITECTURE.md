@@ -168,6 +168,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 - **Phase 5c (10 Dec 2026):** CSV column mapping for files in other layouts, in the browser (section 5).
 - **Phase 5d (11 Dec 2026):** regular payments found in the history and offered as recurring items, in the browser (section 5).
 - **Phase 6a (11 Dec 2026):** a `/privacy` page describing what is stored and sent, driven by `STORED_ITEMS` (`src/features/privacy/storedItems.ts`), which a test keeps in step with the storage key constants.
+- **Phase 6b (11 Dec 2026):** data lifecycle tests against real browser storage (`src/features/privacy/*.test.tsx`, helper `src/test/browserStorage.ts`): backup, reset and restore round trips, what Reset leaves, an inventory of every stored key against `STORED_ITEMS`, and no network requests with your own data.
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

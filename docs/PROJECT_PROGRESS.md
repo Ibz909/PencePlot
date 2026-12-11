@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6a)._
+_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6b)._
 
 ## Current phase
 
-**Phase 6a: privacy page.** Built, in review. Phase 5 is complete (PRs #53–#56).
+**Phase 6b: data lifecycle tests.** Built, in review. 6a merged (#59); Phase 5 is complete (PRs #53–#56).
 
 ## Completed
 
@@ -202,12 +202,20 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6a)._
 
 - **Plan approved 11 Dec 2026** with five recommendations: 6a a `/privacy` page; 6b data lifecycle tests; 6c a security review (OWASP Top 10) with small fixes (Actions pinned to SHAs, a Dependabot config, `npm audit` in CI, CSP tightening) and draft privacy notice and terms. Reset keeps its scope with accurate wording; rate-limit IPs aren't hashed (only used in memory, never logged or stored); no Playwright for now.
 - **Owner's GitHub settings, 11 Dec 2026:** Dependabot alerts and security updates, secret scanning and push protection are on. No alerts at the time.
-- **6a, privacy page (built, in review). No storage, server or dependency change; £0.**
+- **Order approved 11 Dec 2026:** 6b, then 6c, then Phase 7 (insights people would use: 7a local "Worth a look" insights with no AI, 7b AI explanations and better Ask in demo mode, 7c deploying the Worker on the free plan, which needs its own approval). AI stays on fictional demo data only.
+- **6a, privacy page (merged in #59). No storage, server or dependency change; £0.**
   - `/privacy`, "How data is handled", linked from the sidebar and mobile menu line and from Settings → About. Sections: your own data (local, not synced, not encrypted), what this browser stores (every key, where and for how long), what demo mode sends (Month in brief, Describe it, Ask, the simulated bank; Workers AI data usage; IP used only for rate limits), AI answers, hosting (GitHub Pages), your choices.
   - The page says whether this copy is connected to a server; the live site isn't, so it sends nothing.
   - `src/features/privacy/storedItems.ts` lists every stored key; a test fails if a key in `STORAGE_KEYS` or `SESSION_KEYS` is missing from it. The stale-chunk reload key moved into `SESSION_KEYS`.
   - Reset all data now says it also removes recovery copies and that the demo and theme stay.
   - 1,260 tests in 107 files (11 new, including the page in the accessibility checks). Checked in the browser at desktop and phone width, dark and light.
+- **6b, data lifecycle tests (built, in review). Tests only; no app behaviour, storage or dependency change; £0.** Each uses the browser's real `localStorage` and `sessionStorage` through `src/test/browserStorage.ts`.
+  - `dataLifecycle.test.tsx`: one of every kind of record (expense, income, refund, transfer, merchant, notes, bank-sourced, recurring-linked, overall and category budgets, a schedule, a goal with a deposit and a withdrawal) is backed up, reset and restored exactly; Replace restores the backup exactly and downloads a copy of what was there; CSV export and import keeps every field CSV carries, and a second import adds nothing.
+  - `resetLeavesNothing.test.tsx`: after Reset, the only keys left are the (empty) data set, the demo, its recovery copy and the theme, and no stored value contains any personal text.
+  - `storageInventory.test.tsx`: using every feature (own data, theme, a recovery copy, demo mode, Month in brief, Ask, the simulated bank, the reload guard) on every page writes only keys the privacy page lists, in the right storage; the bank token is never in `localStorage`. Checked that an unlisted key makes it fail.
+  - `ownDataStaysLocal.test.tsx`: with an API configured and the real API clients, your own data makes no network request on any page, while adding a transaction (with a category suggestion), exporting or backing up; demo mode calls only the API.
+  - Found: Reset stores an empty data set rather than removing the key (no records remain, so the wording is accurate). Tooling: ESLint now ignores `.wrangler/` (Wrangler's temporary files broke `npm run check` while the local Worker ran). Test setup now also clears `sessionStorage` between tests.
+  - 1,268 tests in 111 files (8 new).
 
 ## Decisions pending
 
@@ -232,4 +240,4 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6a)._
 
 ## Next recommended step
 
-Review and merge 6a. Next: 6b, data lifecycle tests.
+Review and merge 6b. Next: 6c, security review, then Phase 7.

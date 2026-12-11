@@ -15,7 +15,7 @@ import type { AiClient } from '../services/api/aiClient';
 import type { BankClient } from '../services/api/bankClient';
 import type { DataRepository } from '../services/storage/DataRepository';
 import { createMemoryRepository } from '../services/storage/memoryRepository';
-import type { DataMode } from '../services/storage/modeStore';
+import type { DataMode, ModeStore } from '../services/storage/modeStore';
 import { createMemoryModeStore } from '../services/storage/modeStore';
 import { eagerRoutes } from './eagerRoutes';
 
@@ -29,6 +29,8 @@ interface Options {
   demoRepository?: DataRepository;
   /** The mode the app opens in. Defaults to personal. */
   mode?: DataMode;
+  /** Where the mode is remembered. Defaults to an in-memory store opening in `mode`. */
+  modeStore?: ModeStore;
   /** "Today" for the reporting month and recurring payments. Defaults to TEST_NOW. */
   now?: Date;
   /** Defaults to the app's routes with pages imported directly (no waiting). */
@@ -53,6 +55,7 @@ export function renderRoute(
     repository = createMemoryRepository(),
     demoRepository = createMemoryRepository(),
     mode = 'personal',
+    modeStore = createMemoryModeStore(mode),
     now = TEST_NOW,
     routes = eagerRoutes,
     basename,
@@ -66,7 +69,6 @@ export function renderRoute(
     ...(basename === undefined ? {} : { basename }),
   });
   const user = userEvent.setup();
-  const modeStore = createMemoryModeStore(mode);
   return {
     user,
     router,
