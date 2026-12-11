@@ -1,5 +1,6 @@
 import { Logo } from './Logo';
 import { NavList } from './NavList';
+import { PrivacyNote } from './PrivacyNote';
 
 export function Sidebar() {
   return (
@@ -10,7 +11,7 @@ export function Sidebar() {
       <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
         <NavList />
       </nav>
-      <p className="px-5 py-4 text-xs text-muted-foreground">Your data stays in this browser.</p>
+      <PrivacyNote />
     </aside>
   );
 }

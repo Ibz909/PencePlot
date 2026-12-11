@@ -25,4 +25,6 @@ export const STORAGE_KEYS = {
 export const SESSION_KEYS = {
   /** The demo's connection to the simulated bank: token, expiry and sync cursor. */
   bank: 'finance-tracker:bank-session',
+  /** When the app last reloaded itself after an update, so it never reloads in a loop. */
+  staleChunkReload: 'finance-tracker:stale-chunk-reload-at',
 } as const;

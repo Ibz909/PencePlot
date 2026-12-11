@@ -29,6 +29,8 @@ const LAZY_PAGES: Record<PageName, LazyRouteFunction<RouteObject>> = {
     })),
   settings: () =>
     import('../features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),
+  privacy: () =>
+    import('../features/privacy/PrivacyPage').then((m) => ({ Component: m.PrivacyPage })),
 };
 
 export const lazyPage: PageRoute = (name) => ({ lazy: LAZY_PAGES[name] });

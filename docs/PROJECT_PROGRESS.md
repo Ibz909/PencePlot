@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 5d)._
+_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6a)._
 
 ## Current phase
 
-**Phase 5d: finding regular payments.** Built, in review. 5a, 5b and 5c are merged (PRs #53, #54 and #55).
+**Phase 6a: privacy page.** Built, in review. Phase 5 is complete (PRs #53–#56).
 
 ## Completed
 
@@ -191,12 +191,23 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 5d)._
   - PencePlot's own exports skip the step, as before.
   - 1,216 tests in 104 files (35 new). Tried in the browser at desktop and phone width.
 
-- **5d, finding regular payments (built, in review). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its three recommendations on 11 Dec 2026.
+- **5d, finding regular payments (merged, PR #56). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its three recommendations on 11 Dec 2026.
   - The Recurring page gains "Found in your transactions": payments that repeat but aren't recurring items yet, money in and out. It also shows under the empty state.
   - `src/shared/finance/regularPayments.ts` (pure) groups transactions by type and a tidied payee name (merchant, else description; case, punctuation, reference numbers and words like "Ltd" or "DD" ignored). Of each payee's latest six payments within 25 months, there must be three, or two with exactly the same amount; every gap must fit weekly (6–8 days), fortnightly (13–15), monthly (27–33) or yearly (360–370); every amount within 20% of the typical one; and the last payment no more than 1.5 intervals ago. Transfers, refunds, future-dated transactions and those a recurring item added are ignored, and so is anything a recurring item of the same name and similar amount already covers, paused or ended ones included. At most 8, soonest next payment first.
   - Add opens the usual "Add recurring transaction" form filled in, starting at the next expected payment, so the payments already in the history are not added again (they stay unlinked to the new item). Dismiss hides a suggestion until the page is left; nothing is saved.
   - Change from the plan: the plan said 13 months of history; 25 months (checking only the latest six payments) lets a yearly payment be found from two payments, and stops an old price or gap hiding a payment that is regular now.
   - 1,249 tests in 106 files (33 new). Tried in the browser at desktop and phone width with fictional data on a separate preview port.
+
+## Phase 6 progress
+
+- **Plan approved 11 Dec 2026** with five recommendations: 6a a `/privacy` page; 6b data lifecycle tests; 6c a security review (OWASP Top 10) with small fixes (Actions pinned to SHAs, a Dependabot config, `npm audit` in CI, CSP tightening) and draft privacy notice and terms. Reset keeps its scope with accurate wording; rate-limit IPs aren't hashed (only used in memory, never logged or stored); no Playwright for now.
+- **Owner's GitHub settings, 11 Dec 2026:** Dependabot alerts and security updates, secret scanning and push protection are on. No alerts at the time.
+- **6a, privacy page (built, in review). No storage, server or dependency change; £0.**
+  - `/privacy`, "How data is handled", linked from the sidebar and mobile menu line and from Settings → About. Sections: your own data (local, not synced, not encrypted), what this browser stores (every key, where and for how long), what demo mode sends (Month in brief, Describe it, Ask, the simulated bank; Workers AI data usage; IP used only for rate limits), AI answers, hosting (GitHub Pages), your choices.
+  - The page says whether this copy is connected to a server; the live site isn't, so it sends nothing.
+  - `src/features/privacy/storedItems.ts` lists every stored key; a test fails if a key in `STORAGE_KEYS` or `SESSION_KEYS` is missing from it. The stale-chunk reload key moved into `SESSION_KEYS`.
+  - Reset all data now says it also removes recovery copies and that the demo and theme stay.
+  - 1,260 tests in 107 files (11 new, including the page in the accessibility checks). Checked in the browser at desktop and phone width, dark and light.
 
 ## Decisions pending
 
@@ -221,4 +232,4 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 5d)._
 
 ## Next recommended step
 
-Review and merge 5d. That completes Phase 5.
+Review and merge 6a. Next: 6b, data lifecycle tests.

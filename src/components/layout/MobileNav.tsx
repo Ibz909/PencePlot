@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Button } from '../ui/Button';
 import { Logo } from './Logo';
 import { NavList } from './NavList';
+import { PrivacyNote } from './PrivacyNote';
 
 export const MOBILE_NAV_ID = 'mobile-navigation';
 
@@ -68,7 +69,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
         <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-4">
           <NavList onNavigate={onClose} />
         </nav>
-        <p className="px-5 py-4 text-xs text-muted-foreground">Your data stays in this browser.</p>
+        <PrivacyNote onNavigate={onClose} />
       </div>
     </dialog>
   );

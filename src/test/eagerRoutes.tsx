@@ -4,6 +4,7 @@ import { createRoutes } from '../app/routes';
 import { AnalyticsPage } from '../features/analytics/AnalyticsPage';
 import { BudgetsPage } from '../features/budgets/BudgetsPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { PrivacyPage } from '../features/privacy/PrivacyPage';
 import { RecurringPage } from '../features/recurring/RecurringPage';
 import { SavingsGoalsPage } from '../features/savings/SavingsGoalsPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
@@ -17,6 +18,7 @@ const PAGE_ELEMENTS: Record<PageName, ReactElement> = {
   analytics: <AnalyticsPage />,
   savings: <SavingsGoalsPage />,
   settings: <SettingsPage />,
+  privacy: <PrivacyPage />,
 };
 
 /**
