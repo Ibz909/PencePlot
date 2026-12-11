@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5c)._
+_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 5d)._
 
 ## Current phase
 
-**Phase 5c: CSV column mapping.** Built, in review. 5a and 5b are merged (PRs #53 and #54).
+**Phase 5d: finding regular payments.** Built, in review. 5a, 5b and 5c are merged (PRs #53, #54 and #55).
 
 ## Completed
 
@@ -183,13 +183,20 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5c)._
   - Server: bank transactions gain `isTransfer`.
   - 1,181 tests in 102 files (38 new). Tried end to end in the browser against the local Worker, desktop and phone width.
 
-- **5c, CSV column mapping (built, in review). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
+- **5c, CSV column mapping (merged, PR #55). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its four recommendations on 10 Dec 2026.
   - A file without PencePlot's own column names (a bank statement, say) gets a "Match the columns" step before the usual preview: date and its format, one signed amount column or separate money in and out columns, description, and optional merchant, category and notes.
   - Guesses come from common header names and the dates themselves; DD/MM is assumed when a date could be read either way. A live preview shows the first rows as they will be saved.
   - Each mapped row is turned into PencePlot's row shape and checked by the existing `validateCsvRow`, so imports meet the form's rules. Amounts like "£1,234.56", "-12.30", "(12.30)" and "0.00" in an unused column are understood; a row with both money in and out is reported.
   - Categories: the file's own if PencePlot has one by that name for that type, otherwise the local rules, otherwise Other. Column choices aren't remembered between imports.
   - PencePlot's own exports skip the step, as before.
   - 1,216 tests in 104 files (35 new). Tried in the browser at desktop and phone width.
+
+- **5d, finding regular payments (built, in review). Everything stays in the browser; no new packages, no storage change, £0.** Owner approved the plan with its three recommendations on 11 Dec 2026.
+  - The Recurring page gains "Found in your transactions": payments that repeat but aren't recurring items yet, money in and out. It also shows under the empty state.
+  - `src/shared/finance/regularPayments.ts` (pure) groups transactions by type and a tidied payee name (merchant, else description; case, punctuation, reference numbers and words like "Ltd" or "DD" ignored). Of each payee's latest six payments within 25 months, there must be three, or two with exactly the same amount; every gap must fit weekly (6–8 days), fortnightly (13–15), monthly (27–33) or yearly (360–370); every amount within 20% of the typical one; and the last payment no more than 1.5 intervals ago. Transfers, refunds, future-dated transactions and those a recurring item added are ignored, and so is anything a recurring item of the same name and similar amount already covers, paused or ended ones included. At most 8, soonest next payment first.
+  - Add opens the usual "Add recurring transaction" form filled in, starting at the next expected payment, so the payments already in the history are not added again (they stay unlinked to the new item). Dismiss hides a suggestion until the page is left; nothing is saved.
+  - Change from the plan: the plan said 13 months of history; 25 months (checking only the latest six payments) lets a yearly payment be found from two payments, and stops an old price or gap hiding a payment that is regular now.
+  - 1,249 tests in 106 files (33 new). Tried in the browser at desktop and phone width with fictional data on a separate preview port.
 
 ## Decisions pending
 
@@ -214,4 +221,4 @@ _Updated 10 Dec 2026 (revision 2: zero-cost requirement; Phase 5c)._
 
 ## Next recommended step
 
-Review and merge 5c. Next: plan 5d, spotting likely subscriptions.
+Review and merge 5d. That completes Phase 5.

@@ -22,6 +22,10 @@ import {
   upcomingPayments,
 } from '../../shared/finance/recurringPayments';
 import { groupSchedules } from './scheduleDisplay';
+import type { RegularPaymentSuggestion } from '../../shared/finance/regularPayments';
+import { findRegularPayments } from '../../shared/finance/regularPayments';
+import { RegularPaymentSuggestions } from './RegularPaymentSuggestions';
+import { suggestionToFormValues } from './recurringFormSchema';
 
 export function RecurringPage() {
   const { recurringSchedules, transactions } = useAppData();
@@ -32,6 +36,8 @@ export function RecurringPage() {
   const { showToast } = useToast();
   const [dialog, setDialog] = useState<RecurringDialogState>({ mode: 'closed' });
   const [pendingDelete, setPendingDelete] = useState<RecurringSchedule | null>(null);
+  // Dismissals last until the page is left; they are never saved.
+  const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
 
   const { active, inactive } = useMemo(
     () => groupSchedules(recurringSchedules),
@@ -47,6 +53,23 @@ export function RecurringPage() {
     () => upcomingPayments(recurringSchedules, today),
     [recurringSchedules, today],
   );
+  const found = useMemo(
+    () => findRegularPayments(transactions, recurringSchedules, today),
+    [transactions, recurringSchedules, today],
+  );
+  const suggestions = found.filter((s) => !dismissed.has(s.key));
+  const suggestionsSection = found.length > 0 && (
+    <RegularPaymentSuggestions
+      suggestions={suggestions}
+      onAdd={(suggestion: RegularPaymentSuggestion) => {
+        setDialog({ mode: 'add', initial: suggestionToFormValues(suggestion) });
+      }}
+      onDismiss={(suggestion: RegularPaymentSuggestion) => {
+        setDismissed((current) => new Set(current).add(suggestion.key));
+      }}
+    />
+  );
+
   const frequencies = useMemo(
     () => new Map(recurringSchedules.map((s) => [s.id, s.frequency])),
     [recurringSchedules],
@@ -79,17 +102,20 @@ export function RecurringPage() {
   return (
     <>
       {recurringSchedules.length === 0 ? (
-        <EmptyState
-          icon={Repeat}
-          title="No recurring transactions yet"
-          description="Add regular income and bills, like your salary, rent or subscriptions, once. Each payment is then added to your transactions when it falls due."
-          action={
-            <Button onClick={openAdd}>
-              <Plus aria-hidden="true" className="size-5" />
-              Add recurring transaction
-            </Button>
-          }
-        />
+        <div className="space-y-10">
+          <EmptyState
+            icon={Repeat}
+            title="No recurring transactions yet"
+            description="Add regular income and bills, like your salary, rent or subscriptions, once. Each payment is then added to your transactions when it falls due."
+            action={
+              <Button onClick={openAdd}>
+                <Plus aria-hidden="true" className="size-5" />
+                Add recurring transaction
+              </Button>
+            }
+          />
+          {suggestionsSection}
+        </div>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -129,6 +155,8 @@ export function RecurringPage() {
               <UpcomingPayments payments={upcoming} today={today} frequencyOf={frequencyOf} />
             </div>
           </div>
+
+          {suggestionsSection}
 
           <section aria-labelledby="all-recurring-heading" className="space-y-6 pt-2">
             <h2 id="all-recurring-heading" className="text-lg font-semibold">

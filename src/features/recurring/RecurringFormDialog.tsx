@@ -23,7 +23,10 @@ import {
 import { FREQUENCY_LABELS } from '../../shared/finance/schedule';
 
 export type RecurringDialogState =
-  { mode: 'closed' } | { mode: 'add' } | { mode: 'edit'; schedule: RecurringSchedule };
+  | { mode: 'closed' }
+  /** `initial` fills the form in, e.g. from a payment found in the history. */
+  | { mode: 'add'; initial?: RecurringFormValues }
+  | { mode: 'edit'; schedule: RecurringSchedule };
 
 interface RecurringFormDialogProps {
   state: RecurringDialogState;
@@ -44,7 +47,12 @@ export function RecurringFormDialog({ state, onClose }: RecurringFormDialogProps
       }
     >
       {state.mode !== 'closed' && (
-        <RecurringForm key={editing?.id ?? 'new'} schedule={editing} onDone={onClose} />
+        <RecurringForm
+          key={editing?.id ?? 'new'}
+          schedule={editing}
+          initial={state.mode === 'add' ? state.initial : undefined}
+          onDone={onClose}
+        />
       )}
     </Dialog>
   );
@@ -57,9 +65,11 @@ const TYPE_OPTIONS = [
 
 function RecurringForm({
   schedule,
+  initial,
   onDone,
 }: {
   schedule: RecurringSchedule | undefined;
+  initial: RecurringFormValues | undefined;
   onDone: () => void;
 }) {
   const { addSchedule, updateSchedule } = useRecurringActions();
@@ -76,7 +86,9 @@ function RecurringForm({
     formState: { errors },
   } = useForm<RecurringFormValues, unknown, RecurringDraft>({
     resolver: zodResolver(recurringFormSchema),
-    defaultValues: schedule ? toRecurringFormValues(schedule) : emptyRecurringValues(today),
+    defaultValues: schedule
+      ? toRecurringFormValues(schedule)
+      : (initial ?? emptyRecurringValues(today)),
   });
   const type = useWatch({ control, name: 'type' });
 
