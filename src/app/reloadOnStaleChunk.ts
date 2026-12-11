@@ -1,3 +1,5 @@
+import { SESSION_KEYS } from '../constants/storageKeys';
+
 /**
  * After a new version is deployed, a tab still running the old one asks for
  * page files (chunks) that no longer exist, and following a link fails.
@@ -6,7 +8,7 @@
  * real outage shows the error page instead of reloading forever.
  */
 export const RELOAD_GUARD_MS = 10_000;
-const LAST_RELOAD_KEY = 'finance-tracker:stale-chunk-reload-at';
+const LAST_RELOAD_KEY = SESSION_KEYS.staleChunkReload;
 
 interface StaleChunkDeps {
   storage: Pick<Storage, 'getItem' | 'setItem'>;

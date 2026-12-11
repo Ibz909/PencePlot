@@ -6,7 +6,14 @@ import type { RouteHandle } from './routeHandle';
 import { RouteErrorPage } from './RouteErrorPage';
 
 export type PageName =
-  'dashboard' | 'transactions' | 'recurring' | 'budgets' | 'analytics' | 'savings' | 'settings';
+  | 'dashboard'
+  | 'transactions'
+  | 'recurring'
+  | 'budgets'
+  | 'analytics'
+  | 'savings'
+  | 'settings'
+  | 'privacy';
 
 /** How a page is attached to its route: loaded on demand (`lazy`) or directly (`element`). */
 export type PageRoute = (name: PageName) => Pick<RouteObject, 'element' | 'lazy'>;
@@ -46,6 +53,7 @@ export function createRoutes(page: PageRoute): RouteObject[] {
         { path: 'analytics', ...page('analytics') },
         { path: 'savings', ...page('savings') },
         { path: 'settings', ...page('settings') },
+        { path: 'privacy', ...page('privacy') },
         { path: '*', element: <NotFoundPage /> },
       ],
     },

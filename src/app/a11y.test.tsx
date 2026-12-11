@@ -44,6 +44,7 @@ const PAGES = [
   '/analytics',
   '/savings',
   '/settings',
+  '/privacy',
   '/no-such-page',
 ];
 

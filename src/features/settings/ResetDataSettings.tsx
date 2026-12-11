@@ -26,7 +26,7 @@ export function ResetDataSettings() {
       <SettingsSection id="reset-data" title="Danger zone" icon={TriangleAlert} danger>
         <SettingRow
           title="Reset all data"
-          description="Delete every transaction, budget, recurring transaction and savings goal from this browser. This can’t be undone, so download a backup first if you might want them back."
+          description="Delete every transaction, budget, recurring transaction and savings goal from this browser, with any copies kept after a loading problem. The demo and your theme choice stay. This can’t be undone, so download a backup first if you might want them back."
           detail={
             !hasData && (
               <p className="mt-2 text-sm text-muted-foreground">There’s no data to reset.</p>
