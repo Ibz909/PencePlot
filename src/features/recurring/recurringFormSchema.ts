@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { RecurringDraft, RecurringSchedule } from '../../models/recurring';
+import type { RegularPaymentSuggestion } from '../../shared/finance/regularPayments';
 import { frequencySchema, recurringDraftSchema } from '../../models/recurring';
 import { transactionTypeSchema } from '../../models/primitives';
 import { parsePoundsToPence, penceToInputValue } from '../../utils/money';
@@ -83,5 +84,22 @@ export function toRecurringFormValues(schedule: RecurringSchedule): RecurringFor
     startDate: schedule.startDate,
     endDate: schedule.endDate ?? '',
     notes: schedule.notes ?? '',
+  };
+}
+
+/**
+ * A found regular payment as form values. It starts at the next expected
+ * payment, so the payments already in the history aren't added again.
+ */
+export function suggestionToFormValues(suggestion: RegularPaymentSuggestion): RecurringFormValues {
+  return {
+    type: suggestion.type,
+    amount: penceToInputValue(suggestion.amountPence),
+    categoryId: suggestion.categoryId,
+    description: suggestion.name,
+    frequency: suggestion.frequency,
+    startDate: suggestion.nextDate,
+    endDate: '',
+    notes: '',
   };
 }
