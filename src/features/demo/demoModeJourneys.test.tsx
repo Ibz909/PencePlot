@@ -103,7 +103,7 @@ describe('The demo banner', () => {
 
     await user.click(screen.getByRole('button', { name: 'Switch to my data' }));
 
-    expect(modeStore.mode).toBe('personal');
+    expect(modeStore.read()).toBe('personal');
     expect(banner()).not.toBeInTheDocument();
     // The button has gone with the banner, so focus moves to the page content.
     expect(document.getElementById('main-content')).toHaveFocus();

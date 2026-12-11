@@ -54,7 +54,7 @@ describe('Demo mode switch', () => {
 
     expect(demoSwitch()).toBeChecked();
     expect(demoSwitch()).toHaveTextContent('Demo mode:On');
-    expect(modeStore.mode).toBe('demo');
+    expect(modeStore.read()).toBe('demo');
     expect(screen.queryByText('My real purchase')).not.toBeInTheDocument();
     expect(demoRepository.saved?.transactions).toHaveLength(DEMO.transactions.length);
     expect(repository.saved).toEqual(before);
@@ -75,7 +75,7 @@ describe('Demo mode switch', () => {
     await user.click(demoSwitch());
 
     expect(demoSwitch()).not.toBeChecked();
-    expect(modeStore.mode).toBe('personal');
+    expect(modeStore.read()).toBe('personal');
     expect(screen.getByText('My real purchase')).toBeInTheDocument();
     expect(repository.saved).toEqual(before);
     expect(demoRepository.saved?.transactions).toHaveLength(DEMO.transactions.length);
@@ -93,6 +93,6 @@ describe('Demo mode switch', () => {
 
     await user.keyboard('{Enter}');
     expect(demoSwitch()).not.toBeChecked();
-    expect(modeStore.mode).toBe('personal');
+    expect(modeStore.read()).toBe('personal');
   });
 });
