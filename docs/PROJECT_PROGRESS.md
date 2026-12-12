@@ -238,7 +238,7 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - Transactions: a flagged row shows an amber "Unusual: …" or "Possible duplicate" line with its reason.
   - Wording states facts only (`src/features/insights/insightText.ts`). `payeeOf` and `median` are now shared from `regularPayments.ts`.
   - 1,302 tests in 114 files (33 new). Checked in the browser on the demo at desktop and phone width, dark and light.
-- **7b, AI explanations (built, in review, 12 Dec 2026). No storage or dependency change; £0. AI stays on the fictional demo.**
+- **7b, AI explanations (merged in #68). No storage or dependency change; £0. AI stays on the fictional demo.**
   - `src/shared/finance/insightExplanation.ts`: for each item, plain sentences from calculated figures and what it was compared with (earlier payments to the payee or category, or each month's total), recording every figure used.
   - Overview: each "Worth a look" item has **Why?** (a disclosure). On your own data it shows those sentences and the comparison, worked out in the browser. In demo mode with the API, the Worker's AI words them; the comparison table stays the app's.
   - `GET /api/v1/ai/explain?month&item`: the Worker rebuilds the demo, finds the item (404 if it isn't there), and gives the model only the app's sentences. Replies are refused for an invented £ amount, percentage or multiple, advice or judgement, and replaced by the app's sentences with the reason.
@@ -246,11 +246,20 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - Ask: new lookups `unusualSpending`, `whatChanged` and `spendingPace` (10 in all). Suggested questions lead with ones built from the demo's insights ("Why was Entertainment higher this month?"). The development mock now matches "spent" and the new topics.
   - `ai:eval`: an `explain` task over every demo item, and 8 Ask cases (6 insight questions, one advice, one injection). Not run yet: needs the owner's go-ahead (roughly 1,500–2,500 neurons for a full run).
   - 1,345 tests in 119 files (43 new). Checked in the browser with the local Worker (mock model, no neurons) on :4173: desktop dark and phone light.
+- **7c plan approved 12 Dec 2026**, with its recommendations: a Durable Object instead of KV and the Rate Limiting binding; 8,000 neurons a day and 40 AI requests per visitor; deploys by the owner from their own machine; a neutral `workers.dev` subdomain; the AI evaluation run before deploying. Two PRs (7c-1 server, 7c-2 connecting the site) with the deploy between them.
+- **7c-1, ready to deploy (12 Dec 2026). Nothing is online; no dependency change; £0.**
+  - `server/src/store/`: the Durable Object behind every limit, the daily neuron cap, saved answers and the simulated bank. `server/src/limits.ts` lists every limit.
+  - `server/src/ai/budget.ts` (reserve, then correct), `savedAnswers.ts`, `middleware/requireOrigin.ts`, `lib/visitor.ts` (IPv6 per /64), `AI_ENABLED` off switch, new reason `visitor-quota`, and "AI is resting until tomorrow" wording.
+  - `wrangler.jsonc`: a `production` environment (`npm run worker:deploy`); the top level is now named `penceplot-api-dev`, so a deploy without `--env` can't replace the live API. `worker:build` bundles production.
+  - "Worth a look" is about 16 times faster with the same results (compared with the old code over 1,080 months of demo and random data).
+  - Added to the plan: 20 bank connections a day per visitor, because one visitor could otherwise use up the day's free writes.
+  - Checked in Cloudflare's local runtime (in development and production mode): limits, origin check, the bank with its webhook, saved answers and the clean-up alarm. Real AI and Cloudflare's CPU limit can only be checked once deployed.
+  - `docs/DEPLOYMENT.md`: how to deploy, check and switch off.
+  - 1,380 tests in 121 files (35 more than 7b).
 
 ## Decisions pending
 
 - None from Phase 4. Earlier ones still open:
-- Confirm at deployment whether the Workers Rate Limiting binding is free on the Free plan (the docs don't say).
 - Whether a parsed draft whose category doesn't fit its type should keep the rest and leave the category blank, instead of being refused.
 
 ## Known issues
@@ -269,4 +278,4 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Next recommended step
 
-Review and merge 7b. Then: the owner's go-ahead to run `npm run ai:eval` on the new cases, and plan 7c (deploying the Worker on the free plan).
+Review and merge 7c-1. Then, each with the owner's go-ahead: run `npm run ai:eval` on the 7b cases, deploy the Worker (docs/DEPLOYMENT.md), and build 7c-2 (connect the site).

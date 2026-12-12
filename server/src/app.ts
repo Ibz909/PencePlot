@@ -11,8 +11,14 @@ import { consoleLogger } from './lib/logger';
 import { createMemoryKv } from './lib/kv';
 import { createMemoryRateLimiter } from './lib/memoryRateLimiter';
 import { config } from './middleware/config';
-import { RATE_LIMIT_WINDOW_SECONDS, rateLimit } from './middleware/rateLimit';
+import {
+  AI_RATE_LIMIT_PER_MINUTE,
+  RATE_LIMIT_PER_MINUTE,
+  RATE_LIMIT_WINDOW_SECONDS,
+} from './limits';
+import { rateLimit } from './middleware/rateLimit';
 import { requestContext } from './middleware/requestContext';
+import { requireOrigin } from './middleware/requireOrigin';
 import { aiRoutes } from './routes/v1/ai';
 import { bankRoutes, WEBHOOK_PATH } from './routes/v1/bank';
 import { demoSummaryRoutes } from './routes/v1/demoSummary';
@@ -21,10 +27,6 @@ import { healthRoutes } from './routes/v1/health';
 export const API_PREFIX = '/api/v1';
 /** Larger bodies are refused before any handler reads them. */
 export const MAX_BODY_BYTES = 8 * 1024;
-/** Requests per client per minute, across all routes. */
-export const RATE_LIMIT_PER_MINUTE = 60;
-/** AI requests per client per minute, on top of the general limit. */
-export const AI_RATE_LIMIT_PER_MINUTE = 10;
 
 /** Every route and the methods it accepts, for 405 responses. */
 const ALLOWED_METHODS: Readonly<Record<string, string>> = {
@@ -32,6 +34,7 @@ const ALLOWED_METHODS: Readonly<Record<string, string>> = {
   [`${API_PREFIX}/demo/summary`]: 'GET',
   [`${API_PREFIX}/openapi.json`]: 'GET',
   [`${API_PREFIX}/ai/insights`]: 'GET',
+  [`${API_PREFIX}/ai/explain`]: 'GET',
   [`${API_PREFIX}/ai/parse-transaction`]: 'POST',
   [`${API_PREFIX}/ai/categorise`]: 'POST',
   [`${API_PREFIX}/ai/ask`]: 'POST',
@@ -55,7 +58,7 @@ export function createApp({
     windowMs: RATE_LIMIT_WINDOW_SECONDS * 1000,
   }),
   aiProvider,
-  bankKv = createMemoryKv(),
+  memoryKv = createMemoryKv(),
   webhookTransport,
   webhookDelaysMs,
 }: AppOptions = {}) {
@@ -104,7 +107,7 @@ export function createApp({
       maxAge: 600,
     }),
   );
-  app.use('*', rateLimit(rateLimiter));
+  app.use('*', rateLimit('api', rateLimiter));
   app.use(
     '*',
     bodyLimit({
@@ -115,25 +118,21 @@ export function createApp({
     }),
   );
 
+  app.use(`${API_PREFIX}/ai/*`, requireOrigin);
+  app.use(`${API_PREFIX}/bank/*`, requireOrigin);
   app.use(
     `${API_PREFIX}/ai/*`,
-    rateLimit(
-      aiRateLimiter,
-      'AI_RATE_LIMITER',
-      'Too many AI requests. Please wait a minute and try again.',
-    ),
+    rateLimit('ai', aiRateLimiter, 'Too many AI requests. Please wait a minute and try again.'),
   );
 
   app.route(API_PREFIX, healthRoutes(now));
-  app.route(API_PREFIX, aiRoutes(now, aiProvider));
+  app.route(API_PREFIX, aiRoutes(now, aiProvider, memoryKv));
   app.route(API_PREFIX, demoSummaryRoutes(now));
   app.route(
     API_PREFIX,
     bankRoutes({
       now,
-      // The in-memory store is for development only: once deployed, each
-      // isolate would have its own, so the BANK_KV binding is required.
-      kvFor: (c) => c.env.BANK_KV ?? (c.var.config.environment === 'development' ? bankKv : null),
+      memoryKv,
       // A Worker can't fetch its own address, so webhooks are handed to the
       // app in memory: still a signed HTTP request through every check.
       deliver: (request, env) =>
@@ -149,7 +148,7 @@ export function createApp({
       description:
         'Backend for the PencePlot demo. It works only with synthetic data and is not for personal financial records. AI output is checked before use and is never financial advice. All amounts are integer pence (GBP).',
     },
-    servers: [{ url: 'http://localhost:8787', description: 'Local development' }],
+    servers: [{ url: '/', description: 'This server' }],
   });
 
   app.notFound((c) => {

@@ -114,7 +114,7 @@ server/
   - Sync works like Plaid's `/transactions/sync`: changes arrive in numbered batches, and the cursor is the last batch the client saw, so a sync returns only what was added or modified since. Pending transactions are posted in the next batch and reported as modified.
   - **Webhooks:** the bank signs each event (HMAC-SHA256 over `<timestamp>.<body>`) and sends it to `POST /api/v1/webhooks/bank`, retrying 5xx, 429, 408 and network failures after 1 and 4 seconds (3 attempts). A Worker can't fetch its own address, so the request is handed to the app in memory; it still passes every middleware and check. The receiver verifies the raw body in constant time, refuses anything over 5 minutes old, records each event ID once (KV, 24 hours), and queues the event for `GET /bank/events`, which hands each over once. Delivery runs after the response with `waitUntil`.
   - **Idempotency:** `POST /bank/sandbox/simulate` requires an `Idempotency-Key`, scoped to the connection; a repeat returns the stored response. Connecting is not idempotent, because its response holds the access token, which would then be stored in clear.
-  - **KV:** `BANK_KV` once deployed; locally and in tests an in-memory store with the same interface (never used in production). About 4 writes per simulated burst and 1 per connection, so roughly 250 actions a day within the free 1,000 writes. KV has no transactions: simultaneous requests on one connection can overwrite each other, acceptable for a single-visitor demo.
+  - **KV** (replaced by the Durable Object in 7c-1): `BANK_KV` once deployed; locally and in tests an in-memory store with the same interface (never used in production). About 4 writes per simulated burst and 1 per connection, so roughly 250 actions a day within the free 1,000 writes. KV has no transactions: simultaneous requests on one connection can overwrite each other, acceptable for a single-visitor demo.
 - **As built in Phase 5b (10 Dec 2026), the simulated bank in the app (demo mode only):**
   - `src/services/api/bankClient.ts` calls the bank routes with the token in the `Authorization` header and checks every response against the shared contracts. `BankClientContext` is null without an API, which hides the feature.
   - The connection (access token, expiry, cursor, the account to import) lives in `sessionStorage` (`finance-tracker:bank-session`) through an observable store, so the Settings section, the demo reset and the mode switch agree. It is never in localStorage, backups or personal mode.
@@ -122,6 +122,14 @@ server/
   - Webhook news reaches the browser by polling `GET /bank/events` every 30 seconds while the section is visible: the browser can't receive a webhook itself, so the Worker receives it and holds the event.
 - **As built in Phase 5c (10 Dec 2026), CSV column mapping (browser only):** `src/features/importExport/columnMapping.ts` guesses which column holds what, reads dates in four formats and signed or split amounts, and turns each row into PencePlot's own row shape; `planImport` takes the mapping and runs every row through the existing `validateCsvRow`. The import dialog adds a "Match the columns" step for files that don't use PencePlot's column names. No storage, server or dependency change.
 - **As built in Phase 5d (11 Dec 2026), finding regular payments (browser only):** `src/shared/finance/regularPayments.ts` (`findRegularPayments`, `tidyPayeeName`) is a pure part of the finance engine that finds repeating payments with no recurring item yet. The Recurring page lists them; Add fills the existing form (`suggestionToFormValues`), starting at the next expected payment. Dismissals are component state only. No storage, server or dependency change.
+- **As built in Phase 7c-1 (12 Dec 2026), ready to deploy (not deployed yet; see [DEPLOYMENT.md](DEPLOYMENT.md)):**
+  - **One Durable Object** (`server/src/store/`, SQLite storage, free on Workers Free) replaces the planned KV and the Rate Limiting binding. Its docs say it's free, where the binding's don't; its counts are exact, where the binding's are approximate and per location; and a write is visible at once, where KV can take 60 seconds. A single object running all day stays inside the free duration allowance.
+  - `core.ts` holds the logic as plain SQL, tested on Node's built-in SQLite; `demoStore.ts` is the thin Cloudflare class around it, with an hourly clean-up alarm.
+  - **AI budget** (`server/src/ai/budget.ts`): each model call reserves its worst case before it runs and is corrected from the reported usage after. A failed call keeps its reservation.
+  - **Saved answers:** Month in brief and "Why?" are the same for every visitor, so the first AI answer each day is reused. Nothing a visitor typed is ever stored.
+  - **Origin check** on AI and bank routes in production. It stops other websites, not other programs; the limits are the real protection.
+  - **CPU:** "Worth a look" went from about 5.7 ms to 0.35 ms with the same results, because the free plan allows 10 ms a request.
+  - Production refuses to start without the store. `AI_ENABLED=false` switches AI off.
 - **Local development:** `npm run worker:dev` uses the mock provider and never contacts Cloudflare. `npm run worker:dev:ai` (the `ai` environment in `wrangler.jsonc`) adds a remote `AI` binding: Workers AI has no local simulation, so it needs the owner's free account and `wrangler login`, and uses the same free allocation. Tests and CI use the mock and make no calls.
 - **Secrets:** none are needed for Workers AI. The simulated bank's webhook signing key (`WEBHOOK_SIGNING_SECRET`) is a Worker secret, in `.dev.vars` locally (ignored by git; `.dev.vars.example` shows the format), and Plaid sandbox keys (if adopted) would be too. Nothing secret goes into `VITE_*` variables.
 
@@ -144,14 +152,14 @@ Sources: [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platf
 
 ## 7. Abuse prevention and usage limits (all £0)
 
-| Control         | Implementation                                                                                                                                              |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Daily AI budget | KV counter of estimated neurons (from the token counts each call reports). Stop serving at about 9,000 a day, leaving headroom below the 10,000 hard limit. |
-| Per-IP          | Rate Limiting binding if available on Free (to be confirmed when built); otherwise a KV counter with a TTL                                                  |
-| Per-session     | Anonymous random id in the browser; for example 10 AI requests per hour (easy to bypass, so a courtesy limit only)                                          |
-| Request shape   | Body ≤ 8 KB; typed text ≤ 300 characters; ≤ 6 turns of history; ≤ 3 tool rounds; output token cap per route                                                 |
-| Concurrency     | One AI request in flight per session (client-enforced; the server limits above are the real control)                                                        |
-| Exhaustion      | Return `503 AI_UNAVAILABLE` with a reason ("daily demo AI allowance used; resets 00:00 UTC"). The UI shows deterministic summaries, labelled as such.       |
+| Control         | Implementation                                                                                                                                        |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily AI budget | Durable Object: 8,000 neurons a day, reserved before each call and corrected after (built in 7c-1)                                                    |
+| Per-IP          | Durable Object: 60 requests and 10 AI requests a minute; 40 AI requests and 20 bank connections a day. IPv6 counts per /64 (built in 7c-1)            |
+| Per-session     | Anonymous random id in the browser; for example 10 AI requests per hour (easy to bypass, so a courtesy limit only)                                    |
+| Request shape   | Body ≤ 8 KB; typed text ≤ 300 characters; ≤ 6 turns of history; ≤ 3 tool rounds; output token cap per route                                           |
+| Concurrency     | One AI request in flight per session (client-enforced; the server limits above are the real control)                                                  |
+| Exhaustion      | Return `503 AI_UNAVAILABLE` with a reason ("daily demo AI allowance used; resets 00:00 UTC"). The UI shows deterministic summaries, labelled as such. |
 
 KV free limits are 1,000 writes a day, failing with an error when exceeded, so counters must be written sparingly (about 1–2 writes per AI request). This fits within the budget of about 40 assistant questions a day.
 

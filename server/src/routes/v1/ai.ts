@@ -14,6 +14,8 @@ import { todayIsoDate } from '../../../../src/utils/dates';
 import { ask } from '../../ai/assistant/ask';
 import { lookupContext } from '../../ai/assistant/lookups';
 import type { AiProvider } from '../../ai/provider';
+import type { SavedAnswer } from '../../ai/savedAnswers';
+import { readAnswer, saveAnswer } from '../../ai/savedAnswers';
 import { AiUnavailableError } from '../../ai/provider';
 import { handleAiFailure, recordAi, selectProvider } from '../../ai/select';
 import { categorise } from '../../ai/tasks/categorise';
@@ -23,7 +25,9 @@ import { PARSE_TEXT_MAX_LENGTH, parseTransaction } from '../../ai/tasks/parseTra
 import type { AppEnv } from '../../env';
 import { demoMonth, MonthQuerySchema } from '../../lib/demoMonth';
 import { ApiError } from '../../lib/errors';
+import type { KvStore } from '../../lib/kv';
 import { ErrorSchema, errorResponses } from '../../schemas';
+import { storeFor } from '../../store/storeFor';
 
 const NOT_ADVICE = 'Not financial advice.';
 
@@ -248,17 +252,48 @@ function modelName(c: Context<AppEnv>, provider: AiProvider | null): string {
   return provider.name === 'workers-ai' ? c.var.config.aiModel : provider.name;
 }
 
-export function aiRoutes(now: () => Date, injected: AiProvider | null | undefined) {
+const aiWords = (saved: SavedAnswer) => ({
+  source: 'ai' as const,
+  model: saved.model,
+  sentences: saved.sentences,
+  notice: `AI-generated from fictional data. ${NOT_ADVICE}`,
+  fallbackReason: null,
+});
+
+export function aiRoutes(
+  now: () => Date,
+  injected: AiProvider | null | undefined,
+  /** Keeps saved answers when there is no STORE binding (development only). */
+  memoryKv: KvStore,
+) {
+  /**
+   * An answer already written today for the same model and question, checked
+   * before any of the demo is generated. Only with AI available, so that
+   * switching it off switches off its words too.
+   */
+  const saved = async (c: Context<AppEnv>, provider: AiProvider | null, about: string) => {
+    const kv = storeFor(c) ?? memoryKv;
+    const model = modelName(c, provider);
+    const key = `answer:${todayIsoDate(now())}:${model}:${about}`;
+    const answer = provider ? await readAnswer(kv, key) : null;
+    if (answer) recordAi(c, { task: about.split(':')[0] ?? about, model, outcome: 'saved' });
+    return { answer, save: (value: SavedAnswer) => saveAnswer(kv, key, value) };
+  };
+
   return new OpenAPIHono<AppEnv>()
     .openapi(insightsRoute, async (c) => {
       const time = now();
       const month = demoMonth(c.req.valid('query').month, time);
+      const provider = selectProvider(c, injected);
+      const { answer, save } = await saved(c, provider, `insights:${month}`);
+      if (answer) {
+        return c.json({ dataset: 'synthetic-demo' as const, month, ...aiWords(answer) }, 200);
+      }
       const { facts, figures } = insightFacts(
         generateDemoData(time).transactions,
         month,
         todayIsoDate(time),
       );
-      const provider = selectProvider(c, injected);
       const started = Date.now();
       const result = await generateInsights(provider, facts, figures);
       recordAi(
@@ -273,6 +308,9 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
         result.reply,
       );
       const ai = result.source === 'ai';
+      if (ai && result.reply) {
+        await save({ model: result.reply.model, sentences: result.sentences });
+      }
       return c.json(
         {
           dataset: 'synthetic-demo' as const,
@@ -292,6 +330,14 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
       const time = now();
       const query = c.req.valid('query');
       const month = demoMonth(query.month, time);
+      const provider = selectProvider(c, injected);
+      const { answer, save } = await saved(c, provider, `explain:${month}:${query.item}`);
+      if (answer) {
+        return c.json(
+          { dataset: 'synthetic-demo' as const, month, item: query.item, ...aiWords(answer) },
+          200,
+        );
+      }
       const today = todayIsoDate(time);
       const { transactions } = generateDemoData(time);
       const item = worthALook(transactions, month, today).find((i) => i.id === query.item);
@@ -299,7 +345,6 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
         throw new ApiError(404, 'NOT_FOUND', 'That item isn’t in this month of the demo.');
       }
       const explanation = explainInsight(transactions, item, today);
-      const provider = selectProvider(c, injected);
       const started = Date.now();
       const result = await generateExplanation(
         provider,
@@ -318,6 +363,9 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
         result.reply,
       );
       const ai = result.source === 'ai';
+      if (ai && result.reply) {
+        await save({ model: result.reply.model, sentences: result.sentences });
+      }
       return c.json(
         {
           dataset: 'synthetic-demo' as const,

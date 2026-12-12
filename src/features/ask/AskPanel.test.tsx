@@ -147,7 +147,7 @@ describe('Ask panel', () => {
     const { user } = await openPanel(fakeAiClient({ ask }));
     await user.type(panel().getByLabelText('Your question'), 'Spending?{Enter}');
 
-    expect(await panel().findByText(/free demo AI allowance has been used/)).toBeVisible();
+    expect(await panel().findByText(/AI is resting until tomorrow/)).toBeVisible();
     await user.click(panel().getByRole('button', { name: 'Try again' }));
 
     expect(await panel().findByText('You spent £1,133.00 in November 2026.')).toBeVisible();

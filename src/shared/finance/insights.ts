@@ -1,7 +1,6 @@
-import { subMonths } from 'date-fns';
 import type { Transaction } from '../../models/transaction';
 import type { IsoDate, MonthKey } from '../../utils/dates';
-import { parseIsoDate, shiftMonth, toIsoDate, toMonthKey } from '../../utils/dates';
+import { parseIsoDate, shiftMonth, toMonthKey } from '../../utils/dates';
 import { median, payeeOf, tidyPayeeName } from './regularPayments';
 import { flowOf, netSpending, spendingEffect } from './totals';
 
@@ -62,6 +61,19 @@ export function payeeKey(t: Pick<Transaction, 'merchant' | 'description'>): stri
   return tidyPayeeName(payeeOf(t)) || payeeOf(t).trim().toLowerCase();
 }
 
+/** `payeeKey`, worked out once per transaction: tidying a name is the slow part. */
+function payeeKeys(): (t: Transaction) => string {
+  const keys = new Map<Transaction, string>();
+  return (t) => {
+    let key = keys.get(t);
+    if (key === undefined) {
+      key = payeeKey(t);
+      keys.set(t, key);
+    }
+    return key;
+  };
+}
+
 function isSpending(t: Transaction, today: IsoDate): boolean {
   return flowOf(t) === 'expense' && t.date <= today;
 }
@@ -70,8 +82,18 @@ function dayOfMonth(date: IsoDate): number {
   return Number(date.slice(8, 10));
 }
 
-function monthsBefore(date: IsoDate, months: number): IsoDate {
-  return toIsoDate(subMonths(parseIsoDate(date), months));
+/**
+ * The same day `months` earlier, or that month's last day if it's shorter.
+ * Plain arithmetic, because this runs for every payment and parsing dates
+ * was most of the time taken.
+ */
+export function monthsBefore(date: IsoDate, months: number): IsoDate {
+  const index = Number(date.slice(0, 4)) * 12 + Number(date.slice(5, 7)) - 1 - months;
+  const year = Math.floor(index / 12);
+  const month = index - year * 12 + 1;
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const day = Math.min(dayOfMonth(date), lastDay);
+  return `${String(year)}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Times as many, to one decimal place: 2.14 → 2.1. */
@@ -121,7 +143,8 @@ export function findUnusualTransactions(
       t.date <= today && (earliest === null || t.date < earliest) ? t.date : earliest,
     null,
   );
-  const byPayee = groupBy(spending, payeeKey);
+  const keyOf = payeeKeys();
+  const byPayee = groupBy(spending, keyOf);
   const byCategory = groupBy(spending, (t) => t.categoryId);
   const reasons = new Map<string, UnusualReason>();
 
@@ -129,7 +152,7 @@ export function findUnusualTransactions(
   // payments are expected, and two different bank records are two payments.
   for (const [, sameDay] of groupBy(
     spending,
-    (t) => `${t.date}|${payeeKey(t)}|${String(t.amountPence)}`,
+    (t) => `${t.date}|${keyOf(t)}|${String(t.amountPence)}`,
   )) {
     const candidates = sameDay.filter((t) => t.recurringScheduleId === undefined);
     for (let i = 1; i < candidates.length; i++) {
@@ -151,9 +174,9 @@ export function findUnusualTransactions(
     if (reasons.has(t.id)) continue;
     const payee = payeeOf(t);
 
-    const payeeHistory = (byPayee.get(payeeKey(t)) ?? []).filter(
-      (p) => p.date < t.date && p.date >= monthsBefore(t.date, PAYEE_LOOKBACK_MONTHS),
-    );
+    const toPayee = byPayee.get(keyOf(t)) ?? [];
+    const payeeFrom = monthsBefore(t.date, PAYEE_LOOKBACK_MONTHS);
+    const payeeHistory = toPayee.filter((p) => p.date < t.date && p.date >= payeeFrom);
     if (payeeHistory.length >= PAYEE_HISTORY_MIN) {
       const usual = Math.round(median(payeeHistory.map((p) => p.amountPence)));
       if (t.amountPence >= usual * PAYEE_FACTOR && t.amountPence - usual >= PAYEE_MIN_EXTRA_PENCE) {
@@ -167,8 +190,9 @@ export function findUnusualTransactions(
       continue;
     }
 
+    const categoryFrom = monthsBefore(t.date, CATEGORY_LOOKBACK_MONTHS);
     const categoryHistory = (byCategory.get(t.categoryId) ?? []).filter(
-      (p) => p.date < t.date && p.date >= monthsBefore(t.date, CATEGORY_LOOKBACK_MONTHS),
+      (p) => p.date < t.date && p.date >= categoryFrom,
     );
     if (categoryHistory.length >= CATEGORY_HISTORY_MIN) {
       const usual = Math.round(median(categoryHistory.map((p) => p.amountPence)));
@@ -186,12 +210,12 @@ export function findUnusualTransactions(
       }
     }
 
-    const everPaidBefore = (byPayee.get(payeeKey(t)) ?? []).some((p) => p.date < t.date);
+    if (t.amountPence < NEW_PAYEE_MIN_PENCE || toPayee.some((p) => p.date < t.date)) continue;
     const enoughHistory =
       firstDate !== null &&
       (parseIsoDate(t.date).getTime() - parseIsoDate(firstDate).getTime()) / 86_400_000 >=
         NEW_PAYEE_HISTORY_DAYS;
-    if (!everPaidBefore && enoughHistory && t.amountPence >= NEW_PAYEE_MIN_PENCE) {
+    if (enoughHistory) {
       reasons.set(t.id, { kind: 'new-payee', payee });
     }
   }
@@ -321,12 +345,13 @@ function payeeShifts(
   direction: number,
 ): PayeeShift[] {
   const inCategory = transactions.filter((t) => t.categoryId === categoryId);
+  const keyOf = payeeKeys();
   const names = new Map<string, string>();
   for (const t of [...inCategory].sort((a, b) => a.date.localeCompare(b.date))) {
-    names.set(payeeKey(t), payeeOf(t));
+    names.set(keyOf(t), payeeOf(t));
   }
-  const current = spendingBy(inCategory, month, throughDay, payeeKey);
-  const earlier = baselineMonths.map((m) => spendingBy(inCategory, m, throughDay, payeeKey));
+  const current = spendingBy(inCategory, month, throughDay, keyOf);
+  const earlier = baselineMonths.map((m) => spendingBy(inCategory, m, throughDay, keyOf));
   const usualOf = (key: string, field: 'pence' | 'count') =>
     median(earlier.map((totals) => totals.get(key)?.[field] ?? 0));
   return [...new Set([...current.keys(), ...earlier.flatMap((totals) => [...totals.keys()])])]
@@ -528,17 +553,12 @@ export function comparedPayments(
   today: IsoDate,
 ): Transaction[] {
   const months = scope === 'payee' ? PAYEE_LOOKBACK_MONTHS : CATEGORY_LOOKBACK_MONTHS;
+  const from = monthsBefore(t.date, months);
   const key = payeeKey(t);
   const same = (p: Transaction) =>
     scope === 'payee' ? payeeKey(p) === key : p.categoryId === t.categoryId;
   return transactions
-    .filter(
-      (p) =>
-        isSpending(p, today) &&
-        same(p) &&
-        p.date < t.date &&
-        p.date >= monthsBefore(t.date, months),
-    )
+    .filter((p) => p.date < t.date && p.date >= from && isSpending(p, today) && same(p))
     .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
 }
 

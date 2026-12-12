@@ -1,37 +1,63 @@
-// The PencePlot API Worker. Local development only (`npm run worker:dev`).
-// The default setup has no bindings, accounts, secrets or paid features: AI
-// requests use a mock. The simulated bank needs WEBHOOK_SIGNING_SECRET in
-// .dev.vars (see .dev.vars.example) and keeps its data in memory locally; a
-// KV namespace (BANK_KV) is added only when deploying is approved.
-// `npm run worker:dev:ai` (the "ai" environment below)
-// is the only setup that reaches Cloudflare. Deploying is a later,
-// separately approved step, on the Workers Free plan with no payment method.
+// The PencePlot API Worker, on Cloudflare's Workers Free plan with no payment
+// method: past a free limit, requests fail until 00:00 UTC and nothing is
+// billed.
+//
+//   npm run worker:dev      this file's top level. Local only: no account, a
+//                           mock instead of AI, and a local copy of the store.
+//                           The simulated bank needs WEBHOOK_SIGNING_SECRET in
+//                           .dev.vars (see .dev.vars.example).
+//   npm run worker:dev:ai   the "ai" environment: real models while developing.
+//   npm run worker:deploy   the "production" environment. Run by the owner.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "penceplot-api",
+  // Not the live name, so a deploy that forgets --env can't replace the live API.
+  "name": "penceplot-api-dev",
   "main": "server/src/index.ts",
   "compatibility_date": "2026-12-01",
   // Wrangler's anonymous usage telemetry: off.
   "send_metrics": false,
-  // Not deployed yet, so no public workers.dev address.
   "workers_dev": false,
+  "preview_urls": false,
   "vars": {
     "ENVIRONMENT": "development",
     // Comma-separated. CORS only controls which web pages may read responses
     // in a browser; it is not authentication or access control.
     "ALLOWED_ORIGINS": "https://ibz909.github.io,http://localhost:5173",
   },
+  // The store behind the limits, saved answers and simulated bank. Free
+  // accounts can only use SQLite storage.
+  "exports": { "DemoStore": { "type": "durable-object", "storage": "sqlite" } },
+  "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "DemoStore" }] },
+  // Bindings and vars are not inherited by environments, so each repeats its own.
   "env": {
-    // Opt-in: real Workers AI models while developing. Needs a free Cloudflare
-    // account and `npx wrangler login` (done by the owner, never in CI or
-    // tests). On the Free plan, calls past 10,000 neurons a day fail; nothing
-    // is billed. Bindings and vars are not inherited, so they are repeated.
+    // Opt-in: real Workers AI models while developing and for `npm run
+    // ai:eval`. Needs a free Cloudflare account and `npx wrangler login` (done
+    // by the owner, never in CI or tests). Has no store, so the daily cap
+    // doesn't apply: the evaluation keeps its own count.
     "ai": {
       "vars": {
         "ENVIRONMENT": "development",
         "ALLOWED_ORIGINS": "https://ibz909.github.io,http://localhost:5173",
       },
       "ai": { "binding": "AI", "remote": true },
+    },
+    // The live API. WEBHOOK_SIGNING_SECRET is set once with
+    // `npx wrangler secret put WEBHOOK_SIGNING_SECRET --env production`.
+    "production": {
+      "name": "penceplot-api",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ALLOWED_ORIGINS": "https://ibz909.github.io",
+        // The off switch: "false" stops every model call.
+        "AI_ENABLED": "true",
+      },
+      "ai": { "binding": "AI" },
+      "durable_objects": { "bindings": [{ "name": "STORE", "class_name": "DemoStore" }] },
+      // Keep only the app's own log line. Cloudflare's automatic one records
+      // request headers, which can include visitors' IP addresses.
+      "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } },
     },
   },
 }

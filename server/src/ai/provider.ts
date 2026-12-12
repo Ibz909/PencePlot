@@ -44,7 +44,15 @@ export interface AiProvider {
   generate(request: AiRequest): Promise<AiReply>;
 }
 
-export type UnavailableReason = 'not-configured' | 'timeout' | 'quota' | 'invalid-output' | 'error';
+export type UnavailableReason =
+  | 'not-configured'
+  | 'timeout'
+  /** The day's allowance is used up, for everyone. */
+  | 'quota'
+  /** This visitor has reached their own daily limit. */
+  | 'visitor-quota'
+  | 'invalid-output'
+  | 'error';
 
 export class AiUnavailableError extends Error {
   constructor(readonly reason: UnavailableReason) {

@@ -69,7 +69,7 @@ describe('Month in brief (Overview, demo mode)', () => {
     await user.click(brief().getByRole('button', { name: 'Write a summary' }));
     expect(
       await brief().findByText(
-        'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.',
+        'The demo’s AI is resting until tomorrow: today’s free allowance has been used.',
       ),
     ).toBeVisible();
     await user.click(brief().getByRole('button', { name: 'Try again' }));
