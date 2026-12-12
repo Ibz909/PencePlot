@@ -8,6 +8,9 @@ import { useDemoModeActions } from '../../hooks/useDemoModeActions';
 import { useReportingMonth } from '../../hooks/useReportingMonth';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { DEMO_MONTHS } from '../../shared/demo/demoData';
+import { worthALook } from '../../shared/finance/insights';
+import { useDismissedInsights } from '../insights/dismissedInsightsContext';
+import { WorthALook } from '../insights/WorthALook';
 import { shiftMonth, todayIsoDate } from '../../utils/dates';
 import { CashFlowPanel } from './CashFlowPanel';
 import { MonthInBrief } from './MonthInBrief';
@@ -32,6 +35,11 @@ export function DashboardPage() {
   // Derived, never stored: recalculated only when the data or month changes.
   const summary = useMemo(() => summariseMonth(transactions, month), [transactions, month]);
   const recent = useMemo(() => recentTransactions(transactions, month), [transactions, month]);
+  const insights = useMemo(
+    () => worthALook(transactions, month, today),
+    [transactions, month, today],
+  );
+  const { isDismissed, dismiss } = useDismissedInsights();
 
   // Welcome only someone with nothing set up yet. Budgets, goals or recurring
   // items without transactions still get the dashboard: every section has
@@ -72,6 +80,14 @@ export function DashboardPage() {
   return (
     <div className="space-y-8">
       <OverviewSummary summary={summary} month={month} isCurrentMonth={month === currentMonth} />
+      {insights.length > 0 && (
+        <WorthALook
+          items={insights.filter((item) => !isDismissed(item.id))}
+          onDismiss={(item) => {
+            dismiss(item.id);
+          }}
+        />
+      )}
       {demoAi && inDemoRange && <MonthInBrief client={demoAi} month={month} today={today} />}
       <div className="grid gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <MonthlyBudgetPanel budgets={budgets} transactions={transactions} month={month} />

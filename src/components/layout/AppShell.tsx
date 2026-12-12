@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_TITLE, getPageTitle } from '../../constants/navigation';
 import { AskPanel } from '../../features/ask/AskPanel';
+import { DismissedInsightsProvider } from '../../features/insights/dismissedInsights';
 import { useDemoAi } from '../../hooks/useAiClient';
 import { DemoModeBanner } from './DemoModeBanner';
 import { MobileNav } from './MobileNav';
@@ -77,7 +78,9 @@ export function AppShell() {
             <StorageNotice />
             <DemoModeBanner />
             <RecurringCatchUpNotice />
-            <Outlet />
+            <DismissedInsightsProvider>
+              <Outlet />
+            </DismissedInsightsProvider>
           </div>
         </main>
       </div>

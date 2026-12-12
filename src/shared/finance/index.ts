@@ -8,6 +8,7 @@ export * from './allowance';
 export * from './budgets';
 export * from './forecast';
 export * from './goals';
+export * from './insights';
 export * from './recurringPayments';
 export * from './regularPayments';
 export * from './schedule';
