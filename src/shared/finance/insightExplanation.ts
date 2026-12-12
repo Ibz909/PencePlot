@@ -39,6 +39,10 @@ export interface ExplanationRow {
 export interface InsightExplanation {
   /** Plain sentences from calculated figures: the explanation without AI. */
   sentences: string[];
+  /** Which of the sentences say how the app decides (its rule and what "usual" means), not what happened. */
+  method: string[];
+  /** Whether the item is about spending more or less than usual; null when neither. */
+  direction: 'more' | 'less' | null;
   /** What the item was compared with. */
   comparedWith: { title: string; rows: ExplanationRow[] };
   /** Every amount (in pence), percentage and multiple mentioned, for checking AI wording. */
@@ -138,11 +142,15 @@ function explainUnusual(
     case 'possible-duplicate': {
       const other = transactions.find((p) => p.id === reason.otherTransactionId);
       const pair = [t, ...(other ? [other] : [])];
+      const rule =
+        'Payments with the same payee, amount and day are marked in case one was entered twice. Recurring payments and separate bank records aren’t marked.';
       return {
         sentences: [
           `There are two payments of ${f.money(t.amountPence)} to ${reason.payee} on ${when}.`,
-          'Payments with the same payee, amount and day are marked in case one was entered twice. Recurring payments and separate bank records aren’t marked.',
+          rule,
         ],
+        method: [rule],
+        direction: null,
         comparedWith: {
           title: 'The two payments',
           rows: pair.map((p) => ({ label: p.description, value: f.money(p.amountPence) })),
@@ -151,12 +159,15 @@ function explainUnusual(
     }
     case 'above-usual-payee': {
       const earlier = comparedPayments(transactions, t, 'payee', today);
+      const rule = `A payment is marked from ${f.times(PAYEE_FACTOR)} the usual amount and at least ${f.money(PAYEE_MIN_EXTRA_PENCE)} more.`;
       return {
         sentences: [
           `${f.money(t.amountPence)} at ${reason.payee} on ${when} is ${f.times(reason.times)} what you usually pay there.`,
           `Usual here is ${f.money(reason.usualPence)}, the middle amount of your ${payments(earlier.length)} there in the ${String(PAYEE_LOOKBACK_MONTHS)} months before.`,
-          `A payment is marked from ${f.times(PAYEE_FACTOR)} the usual amount and at least ${f.money(PAYEE_MIN_EXTRA_PENCE)} more.`,
+          rule,
         ],
+        method: [rule],
+        direction: 'more',
         comparedWith: {
           title: shownOf(earlier.length, `Earlier payments at ${reason.payee}`),
           rows: paymentRows(earlier, f),
@@ -166,12 +177,15 @@ function explainUnusual(
     case 'above-usual-category': {
       const category = categoryName(reason.categoryId);
       const earlier = comparedPayments(transactions, t, 'category', today);
+      const rule = `A payment is marked from ${f.times(CATEGORY_FACTOR)} the usual amount and at least ${f.money(CATEGORY_MIN_EXTRA_PENCE)} more.`;
       return {
         sentences: [
           `${f.money(t.amountPence)} at ${payeeOf(t)} on ${when} is ${f.times(reason.times)} a usual ${category} payment.`,
           `There aren’t enough earlier payments at ${payeeOf(t)} to compare with, so it’s compared with your ${payments(earlier.length)} in ${category} in the ${String(CATEGORY_LOOKBACK_MONTHS)} months before. Their middle amount is ${f.money(reason.usualPence)}.`,
-          `A payment is marked from ${f.times(CATEGORY_FACTOR)} the usual amount and at least ${f.money(CATEGORY_MIN_EXTRA_PENCE)} more.`,
+          rule,
         ],
+        method: [rule],
+        direction: 'more',
         comparedWith: {
           title: shownOf(earlier.length, `Earlier ${category} payments`),
           rows: paymentRows(earlier, f),
@@ -180,11 +194,14 @@ function explainUnusual(
     }
     case 'new-payee': {
       const start = firstRecordDate(transactions, today) ?? t.date;
+      const rule = `A first payment is marked from ${f.money(NEW_PAYEE_MIN_PENCE)}, once there are ${String(NEW_PAYEE_HISTORY_DAYS)} days of records.`;
       return {
         sentences: [
           `${f.money(t.amountPence)} at ${reason.payee} on ${when} is the first payment there in your records, which start on ${formatDisplayDate(start)}.`,
-          `A first payment is marked from ${f.money(NEW_PAYEE_MIN_PENCE)}, once there are ${String(NEW_PAYEE_HISTORY_DAYS)} days of records.`,
+          rule,
         ],
+        method: [rule],
+        direction: null,
         comparedWith: {
           title: 'This payment',
           rows: [
@@ -210,12 +227,15 @@ function explainPace(
 ): Omit<InsightExplanation, 'figures'> {
   const day = ordinalDay(pace.throughDay);
   const ahead = pace.differencePence > 0;
+  const rule = `Pace is marked from ${f.money(PACE_MIN_PENCE)} and ${f.percent(PACE_MIN_SHARE)} either way.`;
   return {
     sentences: [
       `By the ${day} you had spent ${f.money(pace.spentPence)} this month.`,
       `In ${monthsPhrase(pace.baselineMonths)}, the middle amount by the same day was ${f.money(pace.typicalByNowPence)}, so this month is ${f.money(pace.differencePence)} ${ahead ? 'ahead' : 'behind'}. A whole month is usually ${f.money(pace.typicalMonthPence)}.`,
-      `Pace is marked from ${f.money(PACE_MIN_PENCE)} and ${f.percent(PACE_MIN_SHARE)} either way.`,
+      rule,
     ],
+    method: [rule],
+    direction: ahead ? 'more' : 'less',
     comparedWith: {
       title: `Spending by the ${day}`,
       rows: [
@@ -245,6 +265,7 @@ function explainChange(
     changes.baselineMonths.length === 1
       ? `Usual is ${formatMonthLabel(changes.baselineMonths[0] ?? changes.month)}.`
       : `Usual is the middle of ${monthsPhrase(changes.baselineMonths)}.`;
+  const rule = `A change is marked from ${f.money(CHANGE_MIN_PENCE)} and ${f.percent(CHANGE_MIN_SHARE)} of the usual amount.`;
   return {
     sentences: [
       change.usualPence === 0
@@ -258,8 +279,10 @@ function explainChange(
               : `Most of the difference is ${driver.payee}: ${f.money(driver.currentPence)} from ${payments(driver.currentCount)}, against a usual ${f.money(driver.usualPence)} from ${usualCount(driver.usualCount)}.`,
           ]
         : []),
-      `A change is marked from ${f.money(CHANGE_MIN_PENCE)} and ${f.percent(CHANGE_MIN_SHARE)} of the usual amount.`,
+      rule,
     ],
+    method: [usual, rule],
+    direction: more ? 'more' : 'less',
     comparedWith: {
       title: `${category}${byDay}, by month`,
       rows: [changes.month, ...changes.baselineMonths].map((m) => ({

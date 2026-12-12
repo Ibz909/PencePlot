@@ -4,7 +4,14 @@ import { generateDemoData } from '../../src/shared/demo/demoData';
 import { explainInsight } from '../../src/shared/finance/insightExplanation';
 import { worthALook } from '../../src/shared/finance/insights';
 import { createMockProvider } from '../src/ai/mockProvider';
-import { multiplesGrounded } from '../src/ai/guards';
+import {
+  comparesCounts,
+  comparisonsGrounded,
+  directionsClaimed,
+  multiplesGrounded,
+} from '../src/ai/guards';
+import { generateExplanation } from '../src/ai/tasks/explain';
+import { fallbackSentences, insightFacts } from '../src/ai/tasks/insights';
 import type { AppOptions } from '../src/env';
 import type { ErrorJson } from './helpers';
 import { NOW, setup } from './helpers';
@@ -36,17 +43,18 @@ describe('GET /api/v1/ai/explain', () => {
 
       expect(response.status).toBe(200);
       expect(parsed).toMatchObject({ item: item.id, source: 'ai', model: 'mock' });
-      expect(parsed.sentences).toEqual(facts.sentences.slice(0, 3));
+      expect(parsed.sentences).toEqual([
+        ...facts.sentences.filter((s) => !facts.method.includes(s)).slice(0, 2),
+        ...facts.method,
+      ]);
       expect(parsed.notice).toBe('AI-generated from fictional data. Not financial advice.');
       expect(logs[0]?.ai).toMatchObject({ task: 'explain', outcome: 'ok' });
 
-      // The model sees the app's sentences and comparison only, as quoted data after the rules.
+      // The model sees what happened, as quoted data after the rules; not the app's rule or the earlier amounts.
       const [request] = mock.requests;
       expect(request?.messages.map((m) => m.role)).toEqual(['system', 'user']);
       expect(request?.input).toEqual({
-        item: facts.sentences[0],
-        facts: facts.sentences,
-        comparedWith: facts.comparedWith,
+        facts: facts.sentences.filter((s) => !facts.method.includes(s)),
       });
     }
   });
@@ -103,6 +111,90 @@ describe('GET /api/v1/ai/explain', () => {
     const { response } = await explain({ aiProvider: mock }, query);
     expect(response.status).toBe(400);
     expect(mock.requests).toHaveLength(0);
+  });
+});
+
+describe('explanations from the 12 Dec 2026 evaluation', () => {
+  const now = new Date('2026-12-03T12:00:00Z');
+  const transactions = generateDemoData(now).transactions;
+  const shopping = (month: string) => {
+    const item = worthALook(transactions, month, '2026-12-03').find(
+      (i) => i.id === `change:${month}:shopping`,
+    );
+    if (!item) throw new Error('no shopping change');
+    return explainInsight(transactions, item, '2026-12-03');
+  };
+  const reply = (...sentences: string[]) => createMockProvider(() => JSON.stringify({ sentences }));
+
+  it('rejects the false comparison with a month the model is no longer given', async () => {
+    const result = await generateExplanation(
+      reply('October’s £45.00 is also lower than August’s £36.00.'),
+      shopping('2026-10'),
+    );
+    expect(result).toMatchObject({ source: 'fallback', fallbackReason: 'ungrounded' });
+  });
+
+  it('rejects real figures compared the wrong way round', async () => {
+    const result = await generateExplanation(
+      reply('Shopping rose to £45.00 from a usual £89.00.'),
+      shopping('2026-10'),
+    );
+    expect(result).toMatchObject({ source: 'fallback', fallbackReason: 'comparison' });
+  });
+
+  it('adds how the app decides in the app’s own words', async () => {
+    const explanation = shopping('2026-10');
+    const words = 'Shopping was £44.00 less than usual, mostly Clothes shopping.';
+    const result = await generateExplanation(reply(words), explanation);
+    expect(result.source).toBe('ai');
+    expect(result.sentences).toEqual([words, ...explanation.method]);
+    expect(explanation.method.join(' ')).toContain('A change is marked from £25.00');
+  });
+
+  it('gives the model a fall in words, never as a negative number', () => {
+    const { facts } = insightFacts(transactions, '2026-10', '2026-12-03');
+    expect(facts.spendingAgainstPreviousMonth).toBe('20.7% less than in September 2026');
+    expect(JSON.stringify(facts)).not.toMatch(/[-−]\d/);
+  });
+
+  it('doesn’t compare a month in progress with a whole one', () => {
+    const { facts, figures } = insightFacts(transactions, '2026-12', '2026-12-03');
+    expect(facts.month).toBe('December 2026 so far');
+    expect(facts.spendingAgainstPreviousMonth).toBeNull();
+    expect(figures.percents).not.toContain(42.2);
+    expect(fallbackSentences(facts).join(' ')).not.toContain('November 2026');
+  });
+});
+
+describe('comparison checks', () => {
+  it.each([
+    ['Spending rose by 12%.', ['more']],
+    ['Spending was down 12% on last month.', ['less']],
+    ['Spending was up £5.00.', ['more']],
+    ['Rent made up 51.3% of spending.', []],
+    ['This was mostly down to clothes.', []],
+    ['The reason behind it was a course.', []],
+    ['This month is £40.00 behind.', ['less']],
+  ])('reads the direction of "%s"', (text, expected) => {
+    expect(directionsClaimed(text)).toEqual(expected);
+  });
+
+  it('catches claims about how many payments there were', () => {
+    expect(comparesCounts('£44.00 less, mainly due to fewer clothes purchases.')).toBe(true);
+    expect(comparesCounts('This came from more takeaway orders.')).toBe(true);
+    expect(comparesCounts('Spending was 12% more than in October 2026.')).toBe(false);
+  });
+
+  it('needs each comparison to match one the app worked out', () => {
+    const known = [
+      { direction: 'less' as const, mentions: ['20.7%', 'September 2026'] },
+      { direction: 'more' as const, mentions: ['£949.07'] },
+    ];
+    expect(comparisonsGrounded(['Spending fell 20.7%.'], known)).toBe(true);
+    expect(comparisonsGrounded(['Spending rose 20.7%.'], known)).toBe(false);
+    expect(comparisonsGrounded(['A net increase of £949.07.'], known)).toBe(true);
+    expect(comparisonsGrounded(['Food was lower than Rent.'], known)).toBe(false);
+    expect(comparisonsGrounded(['Rent was £950.00.'], known)).toBe(true);
   });
 });
 

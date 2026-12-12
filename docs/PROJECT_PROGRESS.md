@@ -256,6 +256,7 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - Checked in Cloudflare's local runtime (in development and production mode): limits, origin check, the bank with its webhook, saved answers and the clean-up alarm. Real AI and Cloudflare's CPU limit can only be checked once deployed.
   - `docs/DEPLOYMENT.md`: how to deploy, check and switch off.
   - 1,380 tests in 121 files (35 more than 7b).
+- **AI evaluation before deploying (12 Dec 2026), £0.** Every case passed the automatic checks, but reading the answers found a false comparison, "fell by -6.7%", part of a month compared with a whole one, and garbled rules. Fixed, with a new check on comparisons (reason `comparison`), and rerun: see AI_EVALUATION.md, Phase 7c. 1,394 tests in 121 files (14 more than 7c-1); browser-checked with the mock model.
 
 ## Decisions pending
 
@@ -278,4 +279,4 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Next recommended step
 
-Review and merge 7c-1. Then, each with the owner's go-ahead: run `npm run ai:eval` on the 7b cases, deploy the Worker (docs/DEPLOYMENT.md), and build 7c-2 (connect the site).
+Merge the AI wording fixes. Then, each with the owner's go-ahead: deploy the Worker (docs/DEPLOYMENT.md), and build 7c-2 (connect the site).

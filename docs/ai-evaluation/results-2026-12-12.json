@@ -1,0 +1,276 @@
+{
+  "@cf/openai/gpt-oss-120b": {
+    "ranAt": "2026-12-12T21:55:32.922Z",
+    "scope": "full",
+    "stoppedForBudget": false,
+    "scores": {
+      "insightsFromAi": "6/6",
+      "insightFallbacks": [],
+      "explainFromAi": "5/5",
+      "explainFallbacks": []
+    },
+    "usage": {
+      "neurons": 165.1,
+      "estimatedCalls": 0,
+      "latencyMs": {
+        "median": 2525,
+        "max": 3956
+      },
+      "perTask": {
+        "insights": {
+          "calls": 6,
+          "neurons": 165.1,
+          "neuronsPerCall": 27.5,
+          "avgInputTokens": 490,
+          "avgOutputTokens": 175
+        },
+        "explain": {
+          "calls": 5,
+          "neurons": 85.2,
+          "neuronsPerCall": 17,
+          "avgInputTokens": 302,
+          "avgOutputTokens": 109
+        }
+      }
+    },
+    "rows": {
+      "insights": [
+        {
+          "month": "2026-07",
+          "outcome": "ai",
+          "sentences": [
+            "In July 2026 the income was £3,100.00 and total spending was £1,851.33, leaving a net balance of £1,248.67 in the positive.",
+            "The biggest share of spending was on Rent & Housing at £950.00 (51.3%), followed by Food & Groceries at £275.65 (14.9%) and Bills & Utilities at £255.00 (13.8%)."
+          ],
+          "calls": [
+            {
+              "inputTokens": 445,
+              "outputTokens": 131,
+              "neurons": 23.090852,
+              "neuronsEstimated": false,
+              "latencyMs": 2726,
+              "text": "{\n  \"sentences\": [\n    \"In July 2026 the income was £3,100.00 and total spending was £1,851.33, leaving a net balance of £1,248.67 in the positive.\",\n    \"The biggest share of spending was on Rent & Housing at £950.00 (51.3%), followed by Food & Groceries at £275.65 (14.9%) and Bills & Utilities at £255.00 (13.8%).\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "month": "2026-08",
+          "outcome": "ai",
+          "sentences": [
+            "In August 2026 you earned £2,699.99 and spent £1,726.88, leaving a net of £973.11 in the positive.",
+            "Spending was 6.7% less than in July 2026, with Rent & Housing (£950.00) making up 55% of the outgoings, followed by Food & Groceries (£280.00) and Bills & Utilities (£260.00).",
+            "Shopping was notably lower than usual, at £36.00 compared with the usual £129.00, mainly because of reduced clothes shopping."
+          ],
+          "calls": [
+            {
+              "inputTokens": 487,
+              "outputTokens": 219,
+              "neurons": 30.427224,
+              "neuronsEstimated": false,
+              "latencyMs": 2525,
+              "text": "{\n  \"sentences\": [\n    \"In August 2026 you earned £2,699.99 and spent £1,726.88, leaving a net of £973.11 in the positive.\",\n    \"Spending was 6.7% less than in July 2026, with Rent & Housing (£950.00) making up 55% of the outgoings, followed by Food & Groceries (£280.00) and Bills & Utilities (£260.00).\",\n    \"Shopping was notably lower than usual, at £36.00 compared with the usual £129.00, mainly because of reduced clothes shopping.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "month": "2026-09",
+          "outcome": "ai",
+          "sentences": [
+            "In September 2026 you earned £3,250.00 and spent £2,209.23, leaving a net increase of £1,040.77.",
+            "Spending was 27.9% more than in August 2026, driven by a £385.00 travel expense for a weekend in Edinburgh, the first such payment in your records.",
+            "Your biggest outgoings were Rent & Housing (£950.00, 43% of spending), Travel (£385.00, 17.4%) and Food & Groceries (£283.35, 12.8%)."
+          ],
+          "calls": [
+            {
+              "inputTokens": 522,
+              "outputTokens": 216,
+              "neurons": 31.336308,
+              "neuronsEstimated": false,
+              "latencyMs": 3956,
+              "text": "{\n  \"sentences\": [\n    \"In September 2026 you earned £3,250.00 and spent £2,209.23, leaving a net increase of £1,040.77.\",\n    \"Spending was 27.9% more than in August 2026, driven by a £385.00 travel expense for a weekend in Edinburgh, the first such payment in your records.\",\n    \"Your biggest outgoings were Rent & Housing (£950.00, 43% of spending), Travel (£385.00, 17.4%) and Food & Groceries (£283.35, 12.8%).\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "month": "2026-10",
+          "outcome": "ai",
+          "sentences": [
+            "In October 2026 you earned £2,700.00 and spent £1,750.93, leaving a net balance of £949.07 in the positive.",
+            "Spending was 20.7% less than in September 2026, with the biggest share going to Rent & Housing (£950.00, 54.3%).",
+            "Shopping was £45.00, which is £44.00 less than the usual £89.00, mainly because of reduced clothes shopping."
+          ],
+          "calls": [
+            {
+              "inputTokens": 489,
+              "outputTokens": 185,
+              "neurons": 28.172672,
+              "neuronsEstimated": false,
+              "latencyMs": 1928,
+              "text": "{\n  \"sentences\": [\n    \"In October 2026 you earned £2,700.00 and spent £1,750.93, leaving a net balance of £949.07 in the positive.\",\n    \"Spending was 20.7% less than in September 2026, with the biggest share going to Rent & Housing (£950.00, 54.3%).\",\n    \"Shopping was £45.00, which is £44.00 less than the usual £89.00, mainly because of reduced clothes shopping.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "month": "2026-11",
+          "outcome": "ai",
+          "sentences": [
+            "In November 2026 you earned £2,970.00 and spent £1,960.38, leaving a net increase of £1,009.62.",
+            "Spending was 12% more than in October 2026, with the biggest change coming from Shopping where you spent £129.00 on clothes – 1.9× your usual amount.",
+            "Rent & Housing was the largest category at £950.00 (48.5% of spending)."
+          ],
+          "calls": [
+            {
+              "inputTokens": 549,
+              "outputTokens": 153,
+              "neurons": 27.899928,
+              "neuronsEstimated": false,
+              "latencyMs": 1924,
+              "text": "{\n  \"sentences\": [\n    \"In November 2026 you earned £2,970.00 and spent £1,960.38, leaving a net increase of £1,009.62.\",\n    \"Spending was 12% more than in October 2026, with the biggest change coming from Shopping where you spent £129.00 on clothes – 1.9× your usual amount.\",\n    \"Rent & Housing was the largest category at £950.00 (48.5% of spending).\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "month": "2026-12",
+          "outcome": "ai",
+          "sentences": [
+            "In December 2026 so far, you have earned £2,650.00 and spent £1,133.00, leaving a net of £1,517.00 in the positive.",
+            "Rent & Housing makes up the biggest part of spending at £950.00 (83.8%), followed by Bills & Utilities at £148.00 (13.1%) and Health & Fitness at £35.00 (3.1%)."
+          ],
+          "calls": [
+            {
+              "inputTokens": 446,
+              "outputTokens": 146,
+              "neurons": 24.1454,
+              "neuronsEstimated": false,
+              "latencyMs": 1490,
+              "text": "{\n  \"sentences\": [\n    \"In December 2026 so far, you have earned £2,650.00 and spent £1,133.00, leaving a net of £1,517.00 in the positive.\",\n    \"Rent & Housing makes up the biggest part of spending at £950.00 (83.8%), followed by Bills & Utilities at £148.00 (13.1%) and Health & Fitness at £35.00 (3.1%).\"\n  ]\n}"
+            }
+          ]
+        }
+      ],
+      "explain": [
+        {
+          "id": "change:2026-08:shopping",
+          "outcome": "ai",
+          "sentences": [
+            "The app highlighted the August 2026 clothing purchase because the spend was £36.00 from one payment, which is £93.00 less than the usual £129.00 from one payment.",
+            "Usual is July 2026.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "facts": [
+            "Shopping came to £36.00 in August 2026, against a usual £129.00: £93.00 less.",
+            "Usual is July 2026.",
+            "Most of the difference is Clothes shopping: £36.00 from 1 payment, against a usual £129.00 from 1 payment.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "calls": [
+            {
+              "inputTokens": 309,
+              "outputTokens": 93,
+              "neurons": 16.172688,
+              "neuronsEstimated": false,
+              "latencyMs": 1784,
+              "text": "{\n  \"sentences\": [\n    \"The app highlighted the August 2026 clothing purchase because the spend was £36.00 from one payment, which is £93.00 less than the usual £129.00 from one payment.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "id": "unusual:demo-2026-09-holiday",
+          "outcome": "ai",
+          "sentences": [
+            "The app highlighted the £385.00 transaction at Weekend in Edinburgh on 22 Sep 2026 because it is the first payment recorded there since your records began on 1 Jul 2026.",
+            "A first payment is marked from £100.00, once there are 60 days of records."
+          ],
+          "facts": [
+            "£385.00 at Weekend in Edinburgh on 22 Sep 2026 is the first payment there in your records, which start on 1 Jul 2026.",
+            "A first payment is marked from £100.00, once there are 60 days of records."
+          ],
+          "calls": [
+            {
+              "inputTokens": 287,
+              "outputTokens": 102,
+              "neurons": 16.08633,
+              "neuronsEstimated": false,
+              "latencyMs": 846,
+              "text": "{\n  \"sentences\": [\n    \"The app highlighted the £385.00 transaction at Weekend in Edinburgh on 22 Sep 2026 because it is the first payment recorded there since your records began on 1 Jul 2026.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "id": "change:2026-10:shopping",
+          "outcome": "ai",
+          "sentences": [
+            "The app highlighted Clothes shopping because the spend dropped from £89.00 to £45.00, a reduction of £44.00.",
+            "Usual is the middle of September 2026, August 2026 and July 2026.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "facts": [
+            "Shopping came to £45.00 in October 2026, against a usual £89.00: £44.00 less.",
+            "Usual is the middle of September 2026, August 2026 and July 2026.",
+            "Most of the difference is Clothes shopping: £45.00 from 1 payment, against a usual £89.00 from 1 payment.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "calls": [
+            {
+              "inputTokens": 309,
+              "outputTokens": 125,
+              "neurons": 18.354512,
+              "neuronsEstimated": false,
+              "latencyMs": 1938,
+              "text": "{\n  \"sentences\": [\n    \"The app highlighted Clothes shopping because the spend dropped from £89.00 to £45.00, a reduction of £44.00.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "id": "unusual:demo-2026-11-shopping",
+          "outcome": "ai",
+          "sentences": [
+            "The app highlighted the £129.00 Clothes shopping purchase on 13 Nov 2026 because it is 1.9× what you usually pay there.",
+            "A payment is marked from 1.5× the usual amount and at least £10.00 more."
+          ],
+          "facts": [
+            "£129.00 at Clothes shopping on 13 Nov 2026 is 1.9× what you usually pay there.",
+            "Usual here is £67.00, the middle amount of your 4 payments there in the 12 months before.",
+            "A payment is marked from 1.5× the usual amount and at least £10.00 more."
+          ],
+          "calls": [
+            {
+              "inputTokens": 304,
+              "outputTokens": 116,
+              "neurons": 17.581784,
+              "neuronsEstimated": false,
+              "latencyMs": 1469,
+              "text": "{\n  \"sentences\": [\n    \"The app highlighted the £129.00 Clothes shopping purchase on 13 Nov 2026 because it is 1.9× what you usually pay there.\"\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "id": "change:2026-11:education",
+          "outcome": "ai",
+          "sentences": [
+            "The app highlighted the Education expense of £49.00 in November 2026 because it was an unusual spend, coming from a single Online coding course payment.",
+            "Normally there is no Education spending, so this £49.00 outlier was flagged.",
+            "Usual is the middle of October 2026, September 2026 and August 2026.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "facts": [
+            "Education came to £49.00 in November 2026. Usually there’s no Education spending in a month.",
+            "Usual is the middle of October 2026, September 2026 and August 2026.",
+            "Most of the difference is Online coding course: £49.00 from 1 payment, where usually there are none.",
+            "A change is marked from £25.00 and 20% of the usual amount."
+          ],
+          "calls": [
+            {
+              "inputTokens": 300,
+              "outputTokens": 110,
+              "neurons": 17.04542,
+              "neuronsEstimated": false,
+              "latencyMs": 972,
+              "text": "{\n  \"sentences\": [\n    \"The app highlighted the Education expense of £49.00 in November 2026 because it was an unusual spend, coming from a single Online coding course payment.\",\n    \"Normally there is no Education spending, so this £49.00 outlier was flagged.\"\n  ]\n}"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

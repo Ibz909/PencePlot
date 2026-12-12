@@ -33,7 +33,7 @@ function defaultReply(request: AiRequest): string {
     case 'insights':
       return JSON.stringify({ sentences: fallbackSentences(request.input as InsightFacts) });
     case 'explain':
-      return JSON.stringify({ sentences: (request.input as ExplainFacts).facts.slice(0, 3) });
+      return JSON.stringify({ sentences: (request.input as ExplainFacts).facts.slice(0, 2) });
     case 'parse-transaction':
       return JSON.stringify(mockParse(request.input as { text: string; today: string }));
     case 'categorise': {
