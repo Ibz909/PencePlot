@@ -10,6 +10,7 @@ import { useToast } from '../../hooks/useToast';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { useTransactionFilters } from '../../hooks/useTransactionFilters';
 import type { Transaction } from '../../models/transaction';
+import { findUnusualTransactions } from '../../shared/finance/insights';
 import { formatDisplayDate, formatMonthLabel, todayIsoDate } from '../../utils/dates';
 import { downloadTextFile, exportFileName } from '../importExport/download';
 import { transactionsToCsv } from '../importExport/transactionCsv';
@@ -36,6 +37,11 @@ export function TransactionsPage() {
   const { showToast } = useToast();
   const clock = useClock();
   const today = todayIsoDate(clock());
+  // Worked out over every transaction, so a row is judged against its full history.
+  const unusual = useMemo(
+    () => findUnusualTransactions(transactions, today),
+    [transactions, today],
+  );
 
   // A month in the URL (a bookmark, Back) becomes the shared reporting month,
   // so Overview and Budgets stay in step with what this page shows.
@@ -213,6 +219,7 @@ export function TransactionsPage() {
           <TransactionList
             transactions={visible}
             today={today}
+            unusual={unusual}
             groupByDay={filters.sort === 'date-desc' || filters.sort === 'date-asc'}
             caption={`Transactions: ${caption}`}
             onEdit={(transaction) => {

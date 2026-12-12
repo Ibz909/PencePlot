@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6c)._
+_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 7a)._
 
 ## Current phase
 
-**Phase 6c: security review.** Built, in review. 6a (#59) and 6b (#60) merged; Phase 5 is complete (PRs #53–#56).
+**Phase 7a: "Worth a look" insights.** Built, in review. Phase 6 is complete (PRs #59–#61); Phase 5 is complete (PRs #53–#56).
 
 ## Completed
 
@@ -216,13 +216,28 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6c)._
   - `ownDataStaysLocal.test.tsx`: with an API configured and the real API clients, your own data makes no network request on any page, while adding a transaction (with a category suggestion), exporting or backing up; demo mode calls only the API.
   - Found: Reset stores an empty data set rather than removing the key (no records remain, so the wording is accurate). Tooling: ESLint now ignores `.wrangler/` (Wrangler's temporary files broke `npm run check` while the local Worker ran). Test setup now also clears `sessionStorage` between tests.
   - 1,268 tests in 111 files (8 new).
-- **6c, security review (built, in review). No app behaviour or storage change; £0.**
+- **6c, security review (merged in #61; the first deploy with SHA-pinned actions succeeded). No app behaviour or storage change; £0.**
   - `docs/SECURITY_REVIEW.md`: the OWASP Top 10 (2025) and the OWASP Top 10 for LLM apps (2025), each with evidence and a status, plus what was considered and not done, and open items C1–C5.
   - Supply chain: GitHub Actions pinned to commit SHAs in `ci.yml` and `deploy.yml`; `.github/dependabot.yml` (monthly, grouped, npm and Actions); `npm audit --omit=dev --audit-level=high` in CI.
   - Advisories fixed: Dependabot #57 (`cross-spawn` 7.1.2) and #58 (`minimatch` 11.0.12) merged first; Wrangler 4.170 → 4.173.1 brings `ws` 8.23.1. `npm audit` now finds 0 advisories, production and development.
   - CSP: `frame-src 'none'` and `worker-src 'none'`. `upgrade-insecure-requests` was considered and left out (no gain on the live site; it would break the local HTTP preview).
   - `SECURITY.md` (how to report privately). Draft `docs/PRIVACY_NOTICE.md` and `docs/TERMS.md`, marked as drafts with placeholders, not linked from the app.
   - Risk register revision 3: S7, S8, S9, S14, P9 updated; S15 (clickjacking, accepted) and S16 (per-isolate rate limiter, for 7c) added.
+
+## Phase 7 progress
+
+- **Plan approved 11 Dec 2026:** 7a local insights with no AI; 7b AI explanations and a better Ask in demo mode; 7c deploying the Worker on the free plan (needs its own approval). AI stays on fictional demo data only.
+- **7a, "Worth a look" (built, in review). No storage, server or dependency change; £0. Works on your own data, on the live site, in the browser.**
+  - Engine `src/shared/finance/insights.ts` (pure, whole pence, spending only; income and transfers ignored, refunds reduce spending, nothing after today):
+    - `findUnusualTransactions`: a possible duplicate (same payee, amount and day; not recurring items or two separate bank records); at least 1.5× and £10 above the payee's usual (median of 3+ payments in 12 months); at least 3× and £50 above a usual payment in the category (5+ in 6 months) when the payee has no history; a first payment of £100+ to a new payee, once there are 60 days of history.
+    - `monthChanges`: each category against the median of up to 3 earlier months with data, up to the same day for a month in progress; from £25 and 20%; the payees behind it.
+    - `spendingPace`: this month so far against the same day in earlier months (needs 2); notable from £50 and 15%.
+    - `worthALook`: at most 3: duplicates, the biggest unusual payments, pace, then the biggest category change (increases first; a category already shown isn't repeated).
+  - Changed from the plan after testing on the demo: "usual" is the median of earlier months, not the average, so a one-off (the demo's Edinburgh weekend) doesn't make the next months look low.
+  - Overview: a "Worth a look" section under the month summary (open rows, a "See transactions" link filtered by month and payee or category, Dismiss). Dismissals are kept in memory until a reload; nothing is stored. Absent when nothing stands out.
+  - Transactions: a flagged row shows an amber "Unusual: …" or "Possible duplicate" line with its reason.
+  - Wording states facts only (`src/features/insights/insightText.ts`). `payeeOf` and `median` are now shared from `regularPayments.ts`.
+  - 1,302 tests in 114 files (33 new). Checked in the browser on the demo at desktop and phone width, dark and light.
 
 ## Decisions pending
 
@@ -246,4 +261,4 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 6c)._
 
 ## Next recommended step
 
-Review and merge 6c. Optional for the owner: turn on private vulnerability reporting (Settings → Code security). Next: plan Phase 7a, "Worth a look" insights.
+Review and merge 7a. Next: plan 7b, AI explanations of these insights in demo mode.

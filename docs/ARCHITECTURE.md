@@ -170,6 +170,7 @@ KV free limits are 1,000 writes a day, failing with an error when exceeded, so c
 - **Phase 6a (11 Dec 2026):** a `/privacy` page describing what is stored and sent, driven by `STORED_ITEMS` (`src/features/privacy/storedItems.ts`), which a test keeps in step with the storage key constants.
 - **Phase 6b (11 Dec 2026):** data lifecycle tests against real browser storage (`src/features/privacy/*.test.tsx`, helper `src/test/browserStorage.ts`): backup, reset and restore round trips, what Reset leaves, an inventory of every stored key against `STORED_ITEMS`, and no network requests with your own data.
 - **Phase 6c (11 Dec 2026):** security review (`docs/SECURITY_REVIEW.md`); GitHub Actions pinned to commit SHAs, Dependabot config, production `npm audit` in CI; CSP adds `frame-src 'none'` and `worker-src 'none'`; `SECURITY.md`; draft privacy notice and terms in `docs/`.
+- **Phase 7a (11 Dec 2026):** a local insight engine (`src/shared/finance/insights.ts`: unusual transactions, month changes, spending pace, `worthALook`) feeding a "Worth a look" section on Overview and an "Unusual" line on transaction rows. Dismissals live in memory (`src/features/insights/dismissedInsights*`), provided by the app shell.
 
 - **Revision 1 (2 Dec 2026):** initial Phase 0 proposal, with the Anthropic API, Hono or Express, and Render or Workers.
 - **Revision 2 (2 Dec 2026):** zero-cost requirement. The changes are listed in section 4.

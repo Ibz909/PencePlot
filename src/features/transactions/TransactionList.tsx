@@ -1,10 +1,12 @@
-import { Landmark, Repeat } from 'lucide-react';
+import { Flag, Landmark, Repeat } from 'lucide-react';
 import { CategoryIcon } from '../../components/ui/CategoryIcon';
 import { RowMenu } from '../../components/ui/RowMenu';
 import type { Transaction } from '../../models/transaction';
+import type { UnusualReason } from '../../shared/finance/insights';
 import type { IsoDate } from '../../utils/dates';
 import { formatDayHeading, formatDisplayDate } from '../../utils/dates';
 import { formatPence, formatSignedPence } from '../../utils/money';
+import { unusualReasonText } from '../insights/insightText';
 import { groupByDate, totalsOf } from './transactionSelectors';
 import { isIncome, transactionDetail, transactionKindWords } from './transactionDisplay';
 
@@ -17,6 +19,8 @@ interface TransactionListProps {
   today: IsoDate;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
+  /** Spending that stands out, by transaction ID, marked on its row. */
+  unusual?: ReadonlyMap<string, UnusualReason>;
 }
 
 /**
@@ -31,6 +35,7 @@ export function TransactionList({
   today,
   onEdit,
   onDelete,
+  unusual,
 }: TransactionListProps) {
   const groups = groupByDay
     ? groupByDate(transactions)
@@ -63,6 +68,7 @@ export function TransactionList({
               key={transaction.id}
               transaction={transaction}
               showDate={!groupByDay}
+              unusual={unusual?.get(transaction.id)}
               onEdit={onEdit}
               onDelete={onDelete}
             />
@@ -76,11 +82,13 @@ export function TransactionList({
 function TransactionRow({
   transaction,
   showDate,
+  unusual,
   onEdit,
   onDelete,
 }: {
   transaction: Transaction;
   showDate: boolean;
+  unusual: UnusualReason | undefined;
   onEdit: (transaction: Transaction) => void;
   onDelete: (transaction: Transaction) => void;
 }) {
@@ -120,6 +128,14 @@ function TransactionRow({
                 </span>
               )}
             </p>
+            {unusual && (
+              <p className="text-xs text-warning tabular-nums">
+                <Flag aria-hidden="true" className="inline size-3 align-[-1px]" />{' '}
+                {unusual.kind === 'possible-duplicate'
+                  ? unusualReasonText(unusual)
+                  : `Unusual: ${unusualReasonText(unusual)}`}
+              </p>
+            )}
           </div>
         </div>
       </td>

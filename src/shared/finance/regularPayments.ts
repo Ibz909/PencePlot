@@ -92,11 +92,13 @@ export function tidyPayeeName(name: string): string {
   return words.join(' ');
 }
 
-function payeeOf(t: Transaction): string {
+/** Who a payment was to: its merchant, or its description if it has none. */
+export function payeeOf(t: Pick<Transaction, 'merchant' | 'description'>): string {
   return t.merchant ?? t.description;
 }
 
-function median(values: readonly number[]): number {
+/** The middle value (the mean of the middle two for an even count); 0 when empty. */
+export function median(values: readonly number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   const upper = sorted[mid] ?? 0;
