@@ -20,6 +20,7 @@ describe('GET /api/v1/openapi.json', () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       '/api/v1/ai/ask',
       '/api/v1/ai/categorise',
+      '/api/v1/ai/explain',
       '/api/v1/ai/insights',
       '/api/v1/ai/parse-transaction',
       '/api/v1/bank/accounts',
@@ -47,6 +48,7 @@ describe('GET /api/v1/openapi.json', () => {
       'BankTransaction',
       'CategoriseRequest',
       'CategorySuggestion',
+      'DemoExplanation',
       'DemoInsights',
       'DemoSummary',
       'Error',

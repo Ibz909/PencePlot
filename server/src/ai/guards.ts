@@ -50,3 +50,15 @@ export function isGrounded(
     percentagesMentioned(text).every(percentOk)
   );
 }
+
+const MULTIPLE = /(\d+(?:\.\d+)?)\s?(?:×|x\b|times\b)/gi;
+
+/**
+ * True when every "1.9×" or "1.9 times" in the text is one of the
+ * given multiples, so "3× your usual" can't be invented either.
+ */
+export function multiplesGrounded(text: string, multiples: readonly number[]): boolean {
+  return [...text.matchAll(MULTIPLE)].every(([, value = '']) =>
+    multiples.some((m) => Math.abs(m - Number(value)) < 0.05),
+  );
+}

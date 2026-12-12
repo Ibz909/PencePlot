@@ -1,10 +1,10 @@
 # PencePlot: project progress
 
-_Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 7a)._
+_Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Current phase
 
-**Phase 7a: "Worth a look" insights.** Built, in review. Phase 6 is complete (PRs #59–#61); Phase 5 is complete (PRs #53–#56).
+**Phase 7b: AI explanations of insights (demo).** Built, in review. 7a merged in #67; Phase 6 is complete (PRs #59–#61).
 
 ## Completed
 
@@ -227,7 +227,7 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 7a)._
 ## Phase 7 progress
 
 - **Plan approved 11 Dec 2026:** 7a local insights with no AI; 7b AI explanations and a better Ask in demo mode; 7c deploying the Worker on the free plan (needs its own approval). AI stays on fictional demo data only.
-- **7a, "Worth a look" (built, in review). No storage, server or dependency change; £0. Works on your own data, on the live site, in the browser.**
+- **7a, "Worth a look" (merged in #67). No storage, server or dependency change; £0. Works on your own data, on the live site, in the browser.**
   - Engine `src/shared/finance/insights.ts` (pure, whole pence, spending only; income and transfers ignored, refunds reduce spending, nothing after today):
     - `findUnusualTransactions`: a possible duplicate (same payee, amount and day; not recurring items or two separate bank records); at least 1.5× and £10 above the payee's usual (median of 3+ payments in 12 months); at least 3× and £50 above a usual payment in the category (5+ in 6 months) when the payee has no history; a first payment of £100+ to a new payee, once there are 60 days of history.
     - `monthChanges`: each category against the median of up to 3 earlier months with data, up to the same day for a month in progress; from £25 and 20%; the payees behind it.
@@ -238,6 +238,14 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 7a)._
   - Transactions: a flagged row shows an amber "Unusual: …" or "Possible duplicate" line with its reason.
   - Wording states facts only (`src/features/insights/insightText.ts`). `payeeOf` and `median` are now shared from `regularPayments.ts`.
   - 1,302 tests in 114 files (33 new). Checked in the browser on the demo at desktop and phone width, dark and light.
+- **7b, AI explanations (built, in review, 12 Dec 2026). No storage or dependency change; £0. AI stays on the fictional demo.**
+  - `src/shared/finance/insightExplanation.ts`: for each item, plain sentences from calculated figures and what it was compared with (earlier payments to the payee or category, or each month's total), recording every figure used.
+  - Overview: each "Worth a look" item has **Why?** (a disclosure). On your own data it shows those sentences and the comparison, worked out in the browser. In demo mode with the API, the Worker's AI words them; the comparison table stays the app's.
+  - `GET /api/v1/ai/explain?month&item`: the Worker rebuilds the demo, finds the item (404 if it isn't there), and gives the model only the app's sentences. Replies are refused for an invented £ amount, percentage or multiple, advice or judgement, and replaced by the app's sentences with the reason.
+  - Month in brief: the facts gain the biggest changes from usual (with the payee behind each) and what stood out; the fallback names the biggest change.
+  - Ask: new lookups `unusualSpending`, `whatChanged` and `spendingPace` (10 in all). Suggested questions lead with ones built from the demo's insights ("Why was Entertainment higher this month?"). The development mock now matches "spent" and the new topics.
+  - `ai:eval`: an `explain` task over every demo item, and 8 Ask cases (6 insight questions, one advice, one injection). Not run yet: needs the owner's go-ahead (roughly 1,500–2,500 neurons for a full run).
+  - 1,345 tests in 119 files (43 new). Checked in the browser with the local Worker (mock model, no neurons) on :4173: desktop dark and phone light.
 
 ## Decisions pending
 
@@ -261,4 +269,4 @@ _Updated 11 Dec 2026 (revision 2: zero-cost requirement; Phase 7a)._
 
 ## Next recommended step
 
-Review and merge 7a. Next: plan 7b, AI explanations of these insights in demo mode.
+Review and merge 7b. Then: the owner's go-ahead to run `npm run ai:eval` on the new cases, and plan 7c (deploying the Worker on the free plan).

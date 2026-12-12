@@ -516,3 +516,55 @@ export function worthALook(
   }
   return items.slice(0, MAX_WORTH_A_LOOK);
 }
+
+// ---------------------------------------------------------------------------
+// What an item was compared with, for "Why?"
+
+/** Earlier spending a payment was compared with by the unusual-payment rules, newest first. */
+export function comparedPayments(
+  transactions: readonly Transaction[],
+  t: Transaction,
+  scope: 'payee' | 'category',
+  today: IsoDate,
+): Transaction[] {
+  const months = scope === 'payee' ? PAYEE_LOOKBACK_MONTHS : CATEGORY_LOOKBACK_MONTHS;
+  const key = payeeKey(t);
+  const same = (p: Transaction) =>
+    scope === 'payee' ? payeeKey(p) === key : p.categoryId === t.categoryId;
+  return transactions
+    .filter(
+      (p) =>
+        isSpending(p, today) &&
+        same(p) &&
+        p.date < t.date &&
+        p.date >= monthsBefore(t.date, months),
+    )
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+}
+
+/** Spending in a month, up to `throughDay` if set, in one category if given. */
+export function spendingInMonth(
+  transactions: readonly Transaction[],
+  month: MonthKey,
+  throughDay: number | null,
+  today: IsoDate,
+  categoryId?: string,
+): number {
+  const visible = transactions.filter(
+    (t) => t.date <= today && (categoryId === undefined || t.categoryId === categoryId),
+  );
+  const totals = spendingBy(visible, month, throughDay, () => 'all');
+  return netSpending(totals.get('all')?.pence ?? 0);
+}
+
+/** The date of the earliest transaction up to `today`: where the records start. */
+export function firstRecordDate(
+  transactions: readonly Transaction[],
+  today: IsoDate,
+): IsoDate | null {
+  let earliest: IsoDate | null = null;
+  for (const t of transactions) {
+    if (t.date <= today && (earliest === null || t.date < earliest)) earliest = t.date;
+  }
+  return earliest;
+}

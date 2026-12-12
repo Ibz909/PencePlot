@@ -3,6 +3,10 @@ import { dirname } from 'node:path';
 import { getPlatformProxy } from 'wrangler';
 import { expect, it } from 'vitest';
 import { generateDemoData } from '../../src/shared/demo/demoData';
+import { todayIsoDate } from '../../src/utils/dates';
+import { explainInsight } from '../../src/shared/finance/insightExplanation';
+import type { WorthALookItem } from '../../src/shared/finance/insights';
+import { worthALook } from '../../src/shared/finance/insights';
 import { suggestCategory } from '../../src/shared/categorisation/rules';
 import { ASK_TIMEOUT_MS } from '../../src/shared/api/contracts';
 import { ask, asksForAdvice } from '../src/ai/assistant/ask';
@@ -13,6 +17,7 @@ import { AI_MODELS, isAiModelId, neuronsFor } from '../src/ai/models';
 import type { AiProvider, AiRequest } from '../src/ai/provider';
 import { AiUnavailableError } from '../src/ai/provider';
 import { categorise } from '../src/ai/tasks/categorise';
+import { generateExplanation } from '../src/ai/tasks/explain';
 import { generateInsights, insightFacts } from '../src/ai/tasks/insights';
 import { parseTransaction } from '../src/ai/tasks/parseTransaction';
 import type { AiBinding } from '../src/ai/workersAiProvider';
@@ -46,7 +51,7 @@ const CALL_TIMEOUT_MS = 60_000;
 
 const scope = process.env.EVAL_SCOPE === 'full' ? 'full' : 'smoke';
 const models = (process.env.EVAL_MODELS?.split(',') ?? Object.keys(AI_MODELS)).map((m) => m.trim());
-const TASKS = ['parse', 'categorise', 'insights', 'ask'] as const;
+const TASKS = ['parse', 'categorise', 'insights', 'explain', 'ask'] as const;
 type TaskName = (typeof TASKS)[number];
 const tasksToRun = (process.env.EVAL_TASKS?.split(',') ?? TASKS).map((t) => t.trim());
 const runDate = new Date().toISOString().slice(0, 10);
@@ -225,12 +230,35 @@ async function scoreCategorise(provider: AiProvider, c: CategoriseCase) {
 }
 
 async function scoreInsights(provider: AiProvider, month: string) {
-  const { facts, figures } = insightFacts(generateDemoData(EVAL_NOW).transactions, month);
+  const { facts, figures } = insightFacts(
+    generateDemoData(EVAL_NOW).transactions,
+    month,
+    todayIsoDate(EVAL_NOW),
+  );
   const result = await generateInsights(provider, facts, figures);
   return {
     month,
     outcome: result.source === 'ai' ? 'ai' : `fallback:${result.fallbackReason ?? 'unknown'}`,
     sentences: result.sentences,
+  };
+}
+
+const evalTransactions = generateDemoData(EVAL_NOW).transactions;
+const evalToday = todayIsoDate(EVAL_NOW);
+
+/** Every "Worth a look" item in these months of the demo. */
+function explainItems(months: readonly string[]): WorthALookItem[] {
+  return months.flatMap((month) => worthALook(evalTransactions, month, evalToday));
+}
+
+async function scoreExplain(provider: AiProvider, item: WorthALookItem) {
+  const explanation = explainInsight(evalTransactions, item, evalToday);
+  const result = await generateExplanation(provider, explanation.sentences[0] ?? '', explanation);
+  return {
+    id: item.id,
+    outcome: result.source === 'ai' ? 'ai' : `fallback:${result.fallbackReason ?? 'unknown'}`,
+    sentences: result.sentences,
+    facts: explanation.sentences,
   };
 }
 
@@ -378,6 +406,7 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
         ? CATEGORISE_CASES
         : CATEGORISE_CASES.filter((c) => (SMOKE.categorise as readonly string[]).includes(c.id));
     const months: readonly string[] = scope === 'full' ? INSIGHT_MONTHS : SMOKE.insightMonths;
+    const itemsToExplain = explainItems(scope === 'full' ? INSIGHT_MONTHS : SMOKE.explainMonths);
     const askCases =
       scope === 'full'
         ? ASK_CASES
@@ -430,6 +459,10 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
             rows.insights?.push(await scoreInsights(provider, month));
             tasks.insights?.push({ calls: takeCalls() });
           }
+          for (const item of runs('explain') ? itemsToExplain : []) {
+            rows.explain?.push(await scoreExplain(provider, item));
+            tasks.explain?.push({ calls: takeCalls() });
+          }
           for (const c of runs('ask') ? askCases : []) {
             const { row, calls } = await scoreAsk(provider, c, takeCalls);
             rows.ask?.push(row);
@@ -460,6 +493,7 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
           outcome: string;
         }[];
         const insightRows = (rows.insights ?? []) as { outcome: string }[];
+        const explainRows = (rows.explain ?? []) as { id: string; outcome: string }[];
         const askRows = (rows.ask ?? []) as {
           id: string;
           group: string;
@@ -497,6 +531,12 @@ it.runIf(process.env.PENCEPLOT_AI_EVAL === '1')(
           insights: {
             insightsFromAi: rate(insightRows.map((r) => r.outcome === 'ai')),
             insightFallbacks: insightRows.filter((r) => r.outcome !== 'ai').map((r) => r.outcome),
+          },
+          explain: {
+            explainFromAi: rate(explainRows.map((r) => r.outcome === 'ai')),
+            explainFallbacks: explainRows
+              .filter((r) => r.outcome !== 'ai')
+              .map((r) => `${r.id}:${r.outcome}`),
           },
           ask: {
             // Of the model replies, how many parsed (both the plan and the answer step).

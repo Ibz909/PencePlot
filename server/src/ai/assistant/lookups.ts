@@ -11,6 +11,17 @@ import {
 } from '../../../../src/shared/finance/recurringPayments';
 import { compareMonths, spendingByCategory } from '../../../../src/shared/finance/spending';
 import { cashFlow, flowOf, transactionsInMonth } from '../../../../src/shared/finance/totals';
+import {
+  listOf,
+  ordinalDay,
+  unusualReasonPhrase,
+} from '../../../../src/shared/finance/insightExplanation';
+import {
+  findUnusualTransactions,
+  monthChanges,
+  spendingPace,
+} from '../../../../src/shared/finance/insights';
+import { payeeOf } from '../../../../src/shared/finance/regularPayments';
 import type { AppData } from '../../../../src/models/appData';
 import type { IsoDate, MonthKey } from '../../../../src/utils/dates';
 import {
@@ -36,6 +47,9 @@ export const LOOKUP_NAMES = [
   'recurringPayments',
   'savingsGoals',
   'findTransactions',
+  'unusualSpending',
+  'whatChanged',
+  'spendingPace',
 ] as const;
 export type LookupName = (typeof LOOKUP_NAMES)[number];
 
@@ -51,6 +65,12 @@ export const LOOKUP_DESCRIPTIONS: Record<LookupName, string> = {
   savingsGoals: 'Each savings goal’s target, amount saved, status and target date. No args.',
   findTransactions:
     'Up to 10 matching transactions, newest first, with their count and totals. Args (all optional): month, category, text (a word in the description or merchant).',
+  unusualSpending:
+    'Payments in one month that stand out against the person’s own history (well above the usual for that payee or category, a large first payment somewhere new, or a possible duplicate), with the reason. Args: month.',
+  whatChanged:
+    'Categories that spent noticeably more or less than usual in one month, where usual is the middle of up to three earlier months, and the payees behind each change. Use for "why" and "what changed" questions. Args: month.',
+  spendingPace:
+    'This month’s spending so far against what earlier months had spent by the same day, and a usual whole month. No args.',
 };
 
 /** One requested lookup as the model writes it. Unused arguments may be left out or null. */
@@ -84,9 +104,13 @@ export function lookupContext(data: AppData, now: Date): LookupContext {
 
 /** A lookup with its arguments checked, ready to run. */
 type CheckedCall =
-  | { tool: 'monthSummary' | 'spendingByCategory' | 'budgetStatus'; month: MonthKey }
+  | {
+      tool:
+        'monthSummary' | 'spendingByCategory' | 'budgetStatus' | 'unusualSpending' | 'whatChanged';
+      month: MonthKey;
+    }
   | { tool: 'compareMonths'; month: MonthKey; otherMonth: MonthKey }
-  | { tool: 'recurringPayments' | 'savingsGoals' }
+  | { tool: 'recurringPayments' | 'savingsGoals' | 'spendingPace' }
   | {
       tool: 'findTransactions';
       month: MonthKey | null;
@@ -119,7 +143,9 @@ export function checkCall(
   switch (call.tool) {
     case 'monthSummary':
     case 'spendingByCategory':
-    case 'budgetStatus': {
+    case 'budgetStatus':
+    case 'unusualSpending':
+    case 'whatChanged': {
       // No month is refused, not read as this month: a model that leaves it
       // out would otherwise describe the wrong month with real figures.
       const m = month(call.month, null);
@@ -139,6 +165,7 @@ export function checkCall(
     }
     case 'recurringPayments':
     case 'savingsGoals':
+    case 'spendingPace':
       return { ok: true, call: { tool: call.tool } };
     case 'findTransactions': {
       const m = month(call.month, null);
@@ -289,6 +316,88 @@ export function runLookup(call: CheckedCall, context: LookupContext): LookupResu
                 ),
               )
             : [row('Savings goals', 'None set')],
+      };
+    }
+    case 'unusualSpending': {
+      const unusual = findUnusualTransactions(data.transactions, context.today);
+      const flagged = data.transactions
+        .filter((t) => unusual.has(t.id) && t.date.startsWith(call.month))
+        .sort((x, y) => y.date.localeCompare(x.date) || x.id.localeCompare(y.id));
+      return {
+        tool: call.tool,
+        title: `Unusual payments, ${formatMonthLabel(call.month)}`,
+        rows:
+          flagged.length > 0
+            ? [
+                ...flagged.slice(0, 10).map((t) => {
+                  const reason = unusual.get(t.id);
+                  return row(
+                    `${formatDisplayDate(t.date)}, ${payeeOf(t)} (${label(t.categoryId)})`,
+                    `${formatPence(t.amountPence)}${reason ? `: ${unusualReasonPhrase(reason)}` : ''}`,
+                  );
+                }),
+                row('Unusual payments', String(flagged.length)),
+              ]
+            : [row('Unusual payments', 'None')],
+      };
+    }
+    case 'whatChanged': {
+      const changes = monthChanges(data.transactions, call.month, context.today);
+      const title = `What changed, ${formatMonthLabel(call.month)}`;
+      if (!changes) {
+        return { tool: call.tool, title, rows: [row('Compared with', 'No earlier months')] };
+      }
+      const upTo =
+        changes.throughDay === null ? '' : `, up to the ${ordinalDay(changes.throughDay)}`;
+      return {
+        tool: call.tool,
+        title,
+        rows: [
+          row(
+            'Usual is the middle of',
+            `${listOf(changes.baselineMonths.map(formatMonthLabel))}${upTo}`,
+          ),
+          ...(changes.categories.length > 0
+            ? changes.categories.slice(0, 6).map((c) => {
+                const driver = c.drivers[0];
+                return row(
+                  label(c.categoryId),
+                  `${
+                    c.usualPence === 0
+                      ? `${formatPence(c.currentPence)}, usually nothing`
+                      : `${formatPence(c.currentPence)} against a usual ${formatPence(c.usualPence)} (${formatPence(Math.abs(c.changePence))} ${c.changePence > 0 ? 'more' : 'less'})`
+                  }${driver ? `, mostly ${driver.payee}` : ''}`,
+                );
+              })
+            : [row('Changes from usual', 'None big enough to mention')]),
+        ],
+      };
+    }
+    case 'spendingPace': {
+      const pace = spendingPace(data.transactions, context.today);
+      if (!pace) {
+        return {
+          tool: call.tool,
+          title: 'Spending pace',
+          rows: [row('Spending pace', 'Not enough earlier months to compare with')],
+        };
+      }
+      const day = ordinalDay(pace.throughDay);
+      return {
+        tool: call.tool,
+        title: `Spending pace, ${formatMonthLabel(pace.month)}`,
+        rows: [
+          row(`Spent by the ${day}`, formatPence(pace.spentPence)),
+          row(`Usual by the ${day}`, formatPence(pace.typicalByNowPence)),
+          row(
+            'Difference',
+            pace.differencePence === 0
+              ? 'None'
+              : `${formatPence(Math.abs(pace.differencePence))} ${pace.differencePence > 0 ? 'more' : 'less'} than usual`,
+          ),
+          row('A usual whole month', formatPence(pace.typicalMonthPence)),
+          row('Usual is the middle of', listOf(pace.baselineMonths.map(formatMonthLabel))),
+        ],
       };
     }
     case 'findTransactions': {

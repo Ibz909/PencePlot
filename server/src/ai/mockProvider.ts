@@ -1,5 +1,6 @@
 import type { LookupResult } from '../../../src/shared/api/contracts';
 import type { AiProvider, AiReply, AiRequest } from './provider';
+import type { ExplainFacts } from './tasks/explain';
 import type { InsightFacts } from './tasks/insights';
 import { fallbackSentences } from './tasks/insights';
 
@@ -31,6 +32,8 @@ function defaultReply(request: AiRequest): string {
   switch (request.task) {
     case 'insights':
       return JSON.stringify({ sentences: fallbackSentences(request.input as InsightFacts) });
+    case 'explain':
+      return JSON.stringify({ sentences: (request.input as ExplainFacts).facts.slice(0, 3) });
     case 'parse-transaction':
       return JSON.stringify(mockParse(request.input as { text: string; today: string }));
     case 'categorise': {
@@ -47,25 +50,33 @@ function defaultReply(request: AiRequest): string {
 /** Picks one lookup from keywords in the question. */
 function mockPlan({ question, latest }: { question: string; latest: string }) {
   const q = question.toLowerCase();
-  const tool = q.includes('budget')
-    ? 'budgetStatus'
-    : /recurring|subscription|bill|direct debit/.test(q)
-      ? 'recurringPayments'
-      : /goal|saving/.test(q)
-        ? 'savingsGoals'
-        : /compare|last month|previous|than/.test(q)
-          ? 'compareMonths'
-          : /categor|most|biggest/.test(q)
-            ? 'spendingByCategory'
-            : /transaction|find|show|list/.test(q)
-              ? 'findTransactions'
-              : /spend|income|earn|month/.test(q)
-                ? 'monthSummary'
-                : null;
+  const tool = /unusual|odd|strange|stands? out|duplicate/.test(q)
+    ? 'unusualSpending'
+    : /pace|faster|slower|on track|so far/.test(q)
+      ? 'spendingPace'
+      : /\bwhy\b|changed|than usual/.test(q)
+        ? 'whatChanged'
+        : q.includes('budget')
+          ? 'budgetStatus'
+          : /recurring|subscription|bill|direct debit/.test(q)
+            ? 'recurringPayments'
+            : /goal|saving/.test(q)
+              ? 'savingsGoals'
+              : /compare|last month|previous|than/.test(q)
+                ? 'compareMonths'
+                : /categor|most|biggest/.test(q)
+                  ? 'spendingByCategory'
+                  : /transaction|find|show|list/.test(q)
+                    ? 'findTransactions'
+                    : /spen[dt]|income|earn|month/.test(q)
+                      ? 'monthSummary'
+                      : null;
   if (tool === null) return { action: 'refuse', reason: 'off-topic' };
   return {
     action: 'lookup',
-    calls: [{ tool, month: tool === 'findTransactions' ? null : latest }],
+    calls: [
+      { tool, month: tool === 'findTransactions' || tool === 'spendingPace' ? null : latest },
+    ],
   };
 }
 

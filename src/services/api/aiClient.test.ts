@@ -113,6 +113,30 @@ describe('AI client', () => {
   });
 });
 
+describe('AI client: explain', () => {
+  const EXPLANATION = { ...INSIGHTS, item: 'unusual:demo-2026-11-shopping' };
+
+  it('asks with only the month and the item’s ID', async () => {
+    const { client, fetch } = clientReturning(() => json(200, EXPLANATION));
+    await expect(client.explain('2026-11', 'unusual:demo-2026-11-shopping')).resolves.toEqual(
+      EXPLANATION,
+    );
+    const [url, init] = fetch.mock.calls[0] ?? [];
+    expect(url).toBe(
+      'http://api.test/api/v1/ai/explain?month=2026-11&item=unusual%3Ademo-2026-11-shopping',
+    );
+    expect(init).toMatchObject({ method: 'GET', credentials: 'omit' });
+    expect(init).not.toHaveProperty('body');
+  });
+
+  it('reports an item the server doesn’t have', async () => {
+    const { client } = clientReturning(() =>
+      json(404, { error: { code: 'NOT_FOUND', message: 'Not found' } }),
+    );
+    expect(await kindOf(client.explain('2026-11', 'unusual:x'))).toBe('not-found');
+  });
+});
+
 describe('AI client: ask', () => {
   const ANSWER = {
     dataset: 'synthetic-demo',

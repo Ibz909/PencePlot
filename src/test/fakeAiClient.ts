@@ -1,6 +1,11 @@
 import { vi } from 'vitest';
 import type { AiClient } from '../services/api/aiClient';
-import type { AskAnswer, DemoInsights, ParsedTransaction } from '../shared/api/contracts';
+import type {
+  AskAnswer,
+  DemoExplanation,
+  DemoInsights,
+  ParsedTransaction,
+} from '../shared/api/contracts';
 
 export const AI_INSIGHTS: DemoInsights = {
   dataset: 'synthetic-demo',
@@ -8,6 +13,17 @@ export const AI_INSIGHTS: DemoInsights = {
   source: 'ai',
   model: 'mock',
   sentences: ['In November 2026 the demo shows £2,700.00 coming in.', 'Rent was largest.'],
+  notice: 'AI-generated from fictional data. Not financial advice.',
+  fallbackReason: null,
+};
+
+export const AI_EXPLANATION: DemoExplanation = {
+  dataset: 'synthetic-demo',
+  month: '2026-11',
+  item: 'unusual:big',
+  source: 'ai',
+  model: 'mock',
+  sentences: ['This payment is 3.0× the usual £40.00 at Trainline.'],
   notice: 'AI-generated from fictional data. Not financial advice.',
   fallbackReason: null,
 };
@@ -51,6 +67,7 @@ export const ASK_ANSWER: AskAnswer = {
 export function fakeAiClient(overrides: Partial<AiClient> = {}) {
   return {
     insights: vi.fn<AiClient['insights']>(() => Promise.resolve(AI_INSIGHTS)),
+    explain: vi.fn<AiClient['explain']>(() => Promise.resolve(AI_EXPLANATION)),
     parseTransaction: vi.fn<AiClient['parseTransaction']>(() => Promise.resolve(PARSED)),
     ask: vi.fn<AiClient['ask']>(() => Promise.resolve(ASK_ANSWER)),
     ...overrides,

@@ -52,6 +52,15 @@ function renderWithApi() {
     ...createEmptyAppData(),
     transactions: [
       makeTransaction({ date: '2026-11-02', description: 'Weekly shop' }),
+      // Three usual train fares and one much bigger, so "Worth a look" has something.
+      ...['2026-08-15', '2026-09-15', '2026-10-15', '2026-11-10'].map((date, i) =>
+        makeTransaction({
+          date,
+          description: 'Trainline',
+          categoryId: 'transport',
+          amountPence: i === 3 ? 12_000 : 4000,
+        }),
+      ),
       makeTransaction({
         date: '2026-11-01',
         type: 'income',
@@ -92,7 +101,13 @@ describe('Your own data never leaves the browser', () => {
     await user.click(form.getByRole('button', { name: 'Use Food & Groceries' }));
     await user.type(form.getByLabelText('Amount'), '3.40');
     await user.click(form.getByRole('button', { name: 'Add transaction' }));
-    expect(createLocalStorageRepository().load().data.transactions).toHaveLength(3);
+    expect(createLocalStorageRepository().load().data.transactions).toHaveLength(7);
+
+    // "Why?" is worked out in the browser too.
+    await act(() => router.navigate('/'));
+    const whys = screen.getAllByRole('button', { name: /^Why\?/ });
+    for (const why of whys) await user.click(why);
+    expect(screen.getByText(/what you usually pay there/)).toBeVisible();
 
     await act(() => router.navigate('/settings'));
     await user.click(screen.getByRole('button', { name: 'Export all transactions' }));

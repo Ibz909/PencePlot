@@ -1,5 +1,5 @@
 import { FlaskConical, Plus, Wallet } from 'lucide-react';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAppData, useClock } from '../../hooks/useAppData';
@@ -8,6 +8,8 @@ import { useDemoModeActions } from '../../hooks/useDemoModeActions';
 import { useReportingMonth } from '../../hooks/useReportingMonth';
 import { useTransactionDialog } from '../../hooks/useTransactionDialog';
 import { DEMO_MONTHS } from '../../shared/demo/demoData';
+import { explainInsight } from '../../shared/finance/insightExplanation';
+import type { WorthALookItem } from '../../shared/finance/insights';
 import { worthALook } from '../../shared/finance/insights';
 import { useDismissedInsights } from '../insights/dismissedInsightsContext';
 import { WorthALook } from '../insights/WorthALook';
@@ -40,6 +42,10 @@ export function DashboardPage() {
     [transactions, month, today],
   );
   const { isDismissed, dismiss } = useDismissedInsights();
+  const explain = useCallback(
+    (item: WorthALookItem) => explainInsight(transactions, item, today),
+    [transactions, today],
+  );
 
   // Welcome only someone with nothing set up yet. Budgets, goals or recurring
   // items without transactions still get the dashboard: every section has
@@ -83,6 +89,8 @@ export function DashboardPage() {
       {insights.length > 0 && (
         <WorthALook
           items={insights.filter((item) => !isDismissed(item.id))}
+          explain={explain}
+          ai={demoAi && inDemoRange ? { client: demoAi, today } : null}
           onDismiss={(item) => {
             dismiss(item.id);
           }}
