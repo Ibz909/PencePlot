@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type {
   AskAnswer,
   AskTurn,
+  DemoExplanation,
   DemoInsights,
   ParsedTransaction,
 } from '../../shared/api/contracts';
@@ -9,6 +10,7 @@ import {
   ApiErrorSchema,
   ASK_TIMEOUT_MS,
   AskAnswerSchema,
+  DemoExplanationSchema,
   DemoInsightsSchema,
   ParsedTransactionSchema,
 } from '../../shared/api/contracts';
@@ -22,6 +24,7 @@ export type AiErrorKind =
   | 'quota'
   | 'unavailable'
   | 'rejected'
+  | 'not-found'
   | 'invalid-response';
 
 const MESSAGES: Record<AiErrorKind, string> = {
@@ -31,6 +34,7 @@ const MESSAGES: Record<AiErrorKind, string> = {
   quota: 'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.',
   unavailable: 'The AI couldn’t answer this time. Please try again.',
   rejected: 'The server couldn’t accept that. Please check what you typed.',
+  'not-found': 'That isn’t in the original demo data, so the server can’t explain it.',
   'invalid-response': 'The server sent a reply the app couldn’t read.',
 };
 
@@ -45,6 +49,8 @@ export class AiRequestError extends Error {
 
 export interface AiClient {
   insights(month: MonthKey, signal?: AbortSignal): Promise<DemoInsights>;
+  /** Why a "Worth a look" item stands out. Sends only the month and the item's ID. */
+  explain(month: MonthKey, itemId: string, signal?: AbortSignal): Promise<DemoExplanation>;
   parseTransaction(text: string, signal?: AbortSignal): Promise<ParsedTransaction>;
   ask(question: string, history: readonly AskTurn[], signal?: AbortSignal): Promise<AskAnswer>;
 }
@@ -116,6 +122,13 @@ export function createAiClient({
         undefined,
         signal,
       ),
+    explain: (month, itemId, signal) =>
+      request(
+        `/explain?${new URLSearchParams({ month, item: itemId }).toString()}`,
+        DemoExplanationSchema,
+        undefined,
+        signal,
+      ),
     parseTransaction: (text, signal) =>
       request('/parse-transaction', ParsedTransactionSchema, { text }, signal),
     ask: (question, history, signal) =>
@@ -138,6 +151,7 @@ function errorFrom(status: number, body: unknown): AiRequestError {
     if (reason === 'timeout') return new AiRequestError('timeout');
     return new AiRequestError('unavailable');
   }
+  if (status === 404) return new AiRequestError('not-found');
   if (status >= 400 && status < 500) return new AiRequestError('rejected');
   return new AiRequestError('unavailable');
 }

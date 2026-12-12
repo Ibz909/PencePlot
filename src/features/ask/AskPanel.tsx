@@ -13,6 +13,8 @@ import { ASK_PANEL_ID, COUNTER_FROM, historyFrom, SUGGESTED_QUESTIONS } from './
 
 interface AskPanelProps {
   client: AiClient;
+  /** Questions to offer before the first one is asked. */
+  suggestions?: readonly string[];
   open: boolean;
   onClose: () => void;
 }
@@ -23,7 +25,12 @@ interface AskPanelProps {
  * memory: it survives closing the panel and changing page, and is gone on
  * reload or when switching to your own data (the app shell remounts).
  */
-export function AskPanel({ client, open, onClose }: AskPanelProps) {
+export function AskPanel({
+  client,
+  open,
+  onClose,
+  suggestions = SUGGESTED_QUESTIONS,
+}: AskPanelProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -161,6 +168,7 @@ export function AskPanel({ client, open, onClose }: AskPanelProps) {
         >
           {turns.length === 0 ? (
             <Suggestions
+              questions={suggestions}
               onPick={(question) => {
                 void send(question, turns);
               }}
@@ -232,7 +240,13 @@ export function AskPanel({ client, open, onClose }: AskPanelProps) {
   );
 }
 
-function Suggestions({ onPick }: { onPick: (question: string) => void }) {
+function Suggestions({
+  questions,
+  onPick,
+}: {
+  questions: readonly string[];
+  onPick: (question: string) => void;
+}) {
   return (
     <div>
       <p className="max-w-prose text-sm text-pretty text-muted-foreground">
@@ -241,7 +255,7 @@ function Suggestions({ onPick }: { onPick: (question: string) => void }) {
       </p>
       <h3 className="mt-6 text-sm font-medium">Try one of these</h3>
       <ul className="mt-2 divide-y divide-border border-y border-border">
-        {SUGGESTED_QUESTIONS.map((question) => (
+        {questions.map((question) => (
           <li key={question}>
             <button
               type="button"

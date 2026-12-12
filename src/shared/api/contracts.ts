@@ -26,6 +26,19 @@ export const DemoInsightsSchema = z.object({
 });
 export type DemoInsights = z.infer<typeof DemoInsightsSchema>;
 
+/** Why a "Worth a look" item in the demo stands out (GET /api/v1/ai/explain). */
+export const DemoExplanationSchema = z.object({
+  dataset: z.literal('synthetic-demo'),
+  month: z.string(),
+  item: z.string(),
+  source: z.enum(['ai', 'fallback']),
+  model: z.string().nullable(),
+  sentences: z.array(z.string()).min(1).max(4),
+  notice: z.string(),
+  fallbackReason: z.string().nullable(),
+});
+export type DemoExplanation = z.infer<typeof DemoExplanationSchema>;
+
 export const TransactionDraftSchema = z.object({
   type: z.enum(['expense', 'income']),
   amountPence: z.number().int().positive(),

@@ -7,6 +7,8 @@ import {
 } from '../../../../src/shared/api/contracts';
 import { CATEGORY_DEFINITIONS, getCategoryDefinition } from '../../../../src/shared/categories';
 import { generateDemoData } from '../../../../src/shared/demo/demoData';
+import { explainInsight } from '../../../../src/shared/finance/insightExplanation';
+import { worthALook } from '../../../../src/shared/finance/insights';
 import { DESCRIPTION_MAX_LENGTH, MERCHANT_MAX_LENGTH } from '../../../../src/models/transaction';
 import { todayIsoDate } from '../../../../src/utils/dates';
 import { ask } from '../../ai/assistant/ask';
@@ -15,10 +17,12 @@ import type { AiProvider } from '../../ai/provider';
 import { AiUnavailableError } from '../../ai/provider';
 import { handleAiFailure, recordAi, selectProvider } from '../../ai/select';
 import { categorise } from '../../ai/tasks/categorise';
+import { generateExplanation } from '../../ai/tasks/explain';
 import { generateInsights, insightFacts } from '../../ai/tasks/insights';
 import { PARSE_TEXT_MAX_LENGTH, parseTransaction } from '../../ai/tasks/parseTransaction';
 import type { AppEnv } from '../../env';
 import { demoMonth, MonthQuerySchema } from '../../lib/demoMonth';
+import { ApiError } from '../../lib/errors';
 import { ErrorSchema, errorResponses } from '../../schemas';
 
 const NOT_ADVICE = 'Not financial advice.';
@@ -54,6 +58,51 @@ const insightsRoute = createRoute({
     200: {
       description: 'The summary',
       content: { 'application/json': { schema: InsightsSchema } },
+    },
+    ...errorResponses,
+  },
+});
+
+/** A "Worth a look" item's ID: what it is and which month or demo transaction. */
+const ITEM_ID =
+  /^(unusual:[a-z0-9-]{1,80}|pace:\d{4}-(0[1-9]|1[0-2])|change:\d{4}-(0[1-9]|1[0-2]):[a-z_]{1,40})$/;
+
+const ExplainQuerySchema = MonthQuerySchema.extend({
+  item: z
+    .string()
+    .max(140)
+    .regex(ITEM_ID, 'Not a "Worth a look" item')
+    .openapi({ param: { name: 'item', in: 'query' }, example: 'unusual:demo-2026-11-shopping' }),
+});
+
+const ExplanationSchema = z
+  .object({
+    dataset: z.literal('synthetic-demo'),
+    month: z.string(),
+    item: z.string(),
+    source: z.enum(['ai', 'fallback']),
+    model: z.string().nullable(),
+    sentences: z.array(z.string()),
+    notice: z.string(),
+    fallbackReason: z.string().nullable(),
+  })
+  .openapi('DemoExplanation');
+
+const explainRoute = createRoute({
+  method: 'get',
+  path: '/ai/explain',
+  summary: 'Why a "Worth a look" item was picked out (demo)',
+  description:
+    'Two or three sentences on why one "Worth a look" item in the server’s synthetic demo stands out. The server works the item out again from its own copy of the demo; the model sees only the app’s own sentences and what the item was compared with. Any reply that adds figures, judges or advises is replaced by those sentences (source "fallback"). 404 when the item isn’t in that month of the original demo.',
+  request: { query: ExplainQuerySchema },
+  responses: {
+    200: {
+      description: 'The explanation',
+      content: { 'application/json': { schema: ExplanationSchema } },
+    },
+    404: {
+      description: 'Not one of that month’s items in the original demo',
+      content: { 'application/json': { schema: ErrorSchema } },
     },
     ...errorResponses,
   },
@@ -204,7 +253,11 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
     .openapi(insightsRoute, async (c) => {
       const time = now();
       const month = demoMonth(c.req.valid('query').month, time);
-      const { facts, figures } = insightFacts(generateDemoData(time).transactions, month);
+      const { facts, figures } = insightFacts(
+        generateDemoData(time).transactions,
+        month,
+        todayIsoDate(time),
+      );
       const provider = selectProvider(c, injected);
       const started = Date.now();
       const result = await generateInsights(provider, facts, figures);
@@ -224,6 +277,52 @@ export function aiRoutes(now: () => Date, injected: AiProvider | null | undefine
         {
           dataset: 'synthetic-demo' as const,
           month,
+          source: result.source,
+          model: ai ? (result.reply?.model ?? null) : null,
+          sentences: result.sentences,
+          notice: ai
+            ? `AI-generated from fictional data. ${NOT_ADVICE}`
+            : `Calculated from fictional data. ${NOT_ADVICE}`,
+          fallbackReason: result.fallbackReason ?? null,
+        },
+        200,
+      );
+    })
+    .openapi(explainRoute, async (c) => {
+      const time = now();
+      const query = c.req.valid('query');
+      const month = demoMonth(query.month, time);
+      const today = todayIsoDate(time);
+      const { transactions } = generateDemoData(time);
+      const item = worthALook(transactions, month, today).find((i) => i.id === query.item);
+      if (!item) {
+        throw new ApiError(404, 'NOT_FOUND', 'That item isn’t in this month of the demo.');
+      }
+      const explanation = explainInsight(transactions, item, today);
+      const provider = selectProvider(c, injected);
+      const started = Date.now();
+      const result = await generateExplanation(
+        provider,
+        explanation.sentences[0] ?? '',
+        explanation,
+      );
+      recordAi(
+        c,
+        {
+          task: 'explain',
+          model: result.reply?.model ?? modelName(c, provider),
+          outcome: result.source === 'ai' ? 'ok' : 'fallback',
+          ...(result.fallbackReason ? { reason: result.fallbackReason } : {}),
+          latencyMs: Date.now() - started,
+        },
+        result.reply,
+      );
+      const ai = result.source === 'ai';
+      return c.json(
+        {
+          dataset: 'synthetic-demo' as const,
+          month,
+          item: item.id,
           source: result.source,
           model: ai ? (result.reply?.model ?? null) : null,
           sentences: result.sentences,

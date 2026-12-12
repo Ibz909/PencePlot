@@ -9,6 +9,7 @@ export * from './budgets';
 export * from './forecast';
 export * from './goals';
 export * from './insights';
+export * from './insightExplanation';
 export * from './recurringPayments';
 export * from './regularPayments';
 export * from './schedule';

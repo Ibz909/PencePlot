@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigation } from 'react-router';
 import { APP_TITLE, getPageTitle } from '../../constants/navigation';
 import { AskPanel } from '../../features/ask/AskPanel';
+import { suggestedQuestions } from '../../features/ask/suggestions';
 import { DismissedInsightsProvider } from '../../features/insights/dismissedInsights';
 import { useDemoAi } from '../../hooks/useAiClient';
+import { useAppData, useClock } from '../../hooks/useAppData';
+import { todayIsoDate } from '../../utils/dates';
 import { DemoModeBanner } from './DemoModeBanner';
 import { MobileNav } from './MobileNav';
 import { RecurringCatchUpNotice } from './RecurringCatchUpNotice';
@@ -18,6 +21,13 @@ export function AppShell() {
   const [isAskOpen, setIsAskOpen] = useState(false);
   // Only in demo mode with an API. Switching mode remounts the shell, clearing the conversation.
   const askClient = useDemoAi();
+  const { transactions } = useAppData();
+  const today = todayIsoDate(useClock()());
+  // Questions about what the demo's own insights find; worked out only while Ask exists.
+  const suggestions = useMemo(
+    () => (askClient ? suggestedQuestions(transactions, today) : []),
+    [askClient, transactions, today],
+  );
   // True while the next page's code is downloading; the current page stays put.
   const isLoadingPage = useNavigation().state === 'loading';
   // Stable identity so MobileNav's effects don't re-subscribe every render.
@@ -85,7 +95,14 @@ export function AppShell() {
         </main>
       </div>
       <MobileNav open={isMenuOpen} onClose={closeMenu} />
-      {askClient && <AskPanel client={askClient} open={isAskOpen} onClose={closeAsk} />}
+      {askClient && (
+        <AskPanel
+          client={askClient}
+          suggestions={suggestions}
+          open={isAskOpen}
+          onClose={closeAsk}
+        />
+      )}
     </div>
   );
 }

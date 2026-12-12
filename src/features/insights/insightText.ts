@@ -8,6 +8,7 @@ import type {
   UnusualReason,
   WorthALookItem,
 } from '../../shared/finance/insights';
+import { ordinalDay, unusualReasonPhrase } from '../../shared/finance/insightExplanation';
 import { formatDisplayDate } from '../../utils/dates';
 import { formatPence } from '../../utils/money';
 
@@ -15,6 +16,8 @@ import { formatPence } from '../../utils/money';
  * The words for "Worth a look". Facts only: "more than usual", "first
  * payment", "possible duplicate". Never "you should", never a judgement.
  */
+
+export { ordinalDay };
 
 export interface InsightText {
   title: string;
@@ -40,25 +43,9 @@ function usualCount(count: number): string {
   return Number.isInteger(count) ? String(count) : `about ${String(Math.round(count))}`;
 }
 
-/** "15th", "22nd": the day a month in progress is compared up to. */
-export function ordinalDay(day: number): string {
-  const teen = day % 100 >= 11 && day % 100 <= 13;
-  const suffix = teen ? 'th' : (['th', 'st', 'nd', 'rd'][day % 10] ?? 'th');
-  return `${String(day)}${suffix}`;
-}
-
 /** The short reason shown on a transaction row. */
 export function unusualReasonText(reason: UnusualReason): string {
-  switch (reason.kind) {
-    case 'possible-duplicate':
-      return 'Possible duplicate';
-    case 'above-usual-payee':
-      return `${times(reason.times)} your usual ${formatPence(reason.usualPence)} here`;
-    case 'above-usual-category':
-      return `${times(reason.times)} a usual ${categoryLabel(reason.categoryId)} payment`;
-    case 'new-payee':
-      return 'First payment here';
-  }
+  return unusualReasonPhrase(reason);
 }
 
 function unusualText(t: Transaction, reason: UnusualReason): InsightText {
