@@ -6,23 +6,33 @@ import type { Transaction } from '../../../../src/models/transaction';
 import { explainInsight } from '../../../../src/shared/finance/insightExplanation';
 import { monthChanges, worthALook } from '../../../../src/shared/finance/insights';
 import type { IsoDate, MonthKey } from '../../../../src/utils/dates';
-import { formatMonthLabel, shiftMonth } from '../../../../src/utils/dates';
+import { formatMonthLabel, shiftMonth, toMonthKey } from '../../../../src/utils/dates';
 import { formatPence } from '../../../../src/utils/money';
-import { isGrounded, multiplesGrounded, readsAsAdvice, readsAsJudgement } from '../guards';
+import type { Comparison } from '../guards';
+import {
+  comparesCounts,
+  comparisonsGrounded,
+  isGrounded,
+  moneyMentioned,
+  multiplesGrounded,
+  readsAsAdvice,
+  readsAsJudgement,
+} from '../guards';
 import type { AiProvider, AiReply } from '../provider';
 import { AiUnavailableError } from '../provider';
 import { BASE_RULES, quoteAsData, runStructured } from '../run';
 
 /** The calculated facts a summary may mention. Nothing else. */
 export interface InsightFacts {
+  /** "November 2026", or "November 2026 so far" while it's in progress. */
   month: string;
   income: string;
   spending: string;
   net: string;
   netDirection: 'in' | 'out' | 'even';
   topCategories: { category: string; amount: string; sharePercent: number }[];
-  previousMonth: string;
-  spendingChangePercent: number | null;
+  /** "6.7% less than in July 2026". Null while the month is in progress: part of a month isn't comparable with a whole one. */
+  spendingAgainstPreviousMonth: string | null;
   /** Categories that differ most from their usual (the median of earlier months), up to three. */
   changesFromUsual: {
     category: string;
@@ -40,6 +50,7 @@ interface Figures {
   pence: number[];
   percents: number[];
   multiples: number[];
+  comparisons: Comparison[];
 }
 
 export function insightFacts(
@@ -51,8 +62,9 @@ export function insightFacts(
   const previous = shiftMonth(month, -1);
   const previousSpending = cashFlow(transactionsInMonth(transactions, previous)).expensesPence;
   const top = spendingByCategory(transactions, [month]).categories.slice(0, 3);
+  const inProgress = month === toMonthKey(today);
   const change =
-    previousSpending > 0
+    !inProgress && previousSpending > 0
       ? Math.round(((flow.expensesPence - previousSpending) / previousSpending) * 1000) / 10
       : null;
 
@@ -63,7 +75,7 @@ export function insightFacts(
     .map((item) => explainInsight(transactions, item, today));
 
   const facts: InsightFacts = {
-    month: formatMonthLabel(month),
+    month: `${formatMonthLabel(month)}${inProgress ? ' so far' : ''}`,
     income: formatPence(flow.incomePence),
     spending: formatPence(flow.expensesPence),
     net: formatPence(Math.abs(flow.netPence)),
@@ -73,8 +85,10 @@ export function insightFacts(
       amount: formatPence(c.totalPence),
       sharePercent: c.sharePercent,
     })),
-    previousMonth: formatMonthLabel(previous),
-    spendingChangePercent: change,
+    spendingAgainstPreviousMonth:
+      change === null || change === 0
+        ? null
+        : `${String(Math.abs(change))}% ${change > 0 ? 'more' : 'less'} than in ${formatMonthLabel(previous)}`,
     changesFromUsual: shifts.map((c) => ({
       category: getCategoryDefinition(c.categoryId)?.label ?? c.categoryId,
       amount: formatPence(c.currentPence),
@@ -85,9 +99,47 @@ export function insightFacts(
     })),
     standsOut: explained.flatMap((e) => e.sentences.slice(0, 1)),
   };
+  const comparisons: Comparison[] = [
+    // "A net increase of £949.07" is about money in against money out.
+    ...(flow.netPence === 0
+      ? []
+      : [
+          {
+            direction: flow.netPence > 0 ? ('more' as const) : ('less' as const),
+            mentions: [facts.net],
+          },
+        ]),
+    ...(change === null || change === 0
+      ? []
+      : [
+          {
+            direction: change > 0 ? ('more' as const) : ('less' as const),
+            mentions: [
+              `${String(Math.abs(change))}%`,
+              `${String(Math.round(Math.abs(change)))}%`,
+              formatMonthLabel(previous),
+            ],
+          },
+        ]),
+    ...facts.changesFromUsual.map((c) => ({
+      direction: c.direction,
+      mentions: [c.category, c.difference, ...(c.mostly ? [c.mostly] : [])],
+    })),
+    ...explained.flatMap((e) =>
+      e.direction
+        ? [
+            {
+              direction: e.direction,
+              mentions: moneyMentioned(e.sentences[0] ?? '').map(formatPence),
+            },
+          ]
+        : [],
+    ),
+  ];
   return {
     facts,
     figures: {
+      comparisons,
       pence: [
         flow.incomePence,
         flow.expensesPence,
@@ -122,11 +174,8 @@ export function fallbackSentences(facts: InsightFacts): string[] {
         ? `The biggest change from usual was ${biggest.category}: ${biggest.amount}, where there’s usually nothing${biggest.mostly ? `, mostly ${biggest.mostly}` : ''}.`
         : `The biggest change from usual was ${biggest.category}: ${biggest.difference} ${biggest.direction} than a usual ${biggest.usual}${biggest.mostly ? `, mostly ${biggest.mostly}` : ''}.`,
     );
-  } else if (facts.spendingChangePercent !== null && facts.spendingChangePercent !== 0) {
-    const direction = facts.spendingChangePercent > 0 ? 'higher' : 'lower';
-    sentences.push(
-      `Spending was ${String(Math.abs(facts.spendingChangePercent))}% ${direction} than in ${facts.previousMonth}.`,
-    );
+  } else if (facts.spendingAgainstPreviousMonth !== null) {
+    sentences.push(`Spending was ${facts.spendingAgainstPreviousMonth}.`);
   }
   return sentences;
 }
@@ -138,8 +187,10 @@ const SentencesSchema = z.object({
 const PROMPT = [
   BASE_RULES,
   'Write 2 or 3 short, plain-English sentences summarising one month of fictional spending.',
-  'Use only the facts given. Every amount, percentage and multiple you write must appear in the facts exactly as given. Do not calculate new figures.',
+  'Use only the facts given. Every amount, percentage and multiple you write must appear in the facts exactly as given. Do not calculate new figures, and compare only what the facts compare.',
+  'A month that is "so far" is still in progress: say so, and do not compare it with a whole month. Its usual amounts are for the same days of earlier months.',
   'If the facts include changes from usual or things that stand out, mention the most notable one and what was behind it. "Usual" means the middle of earlier months.',
+  'The facts do not say how many payments there were, so never say there were fewer or more of them. Say the amount was lower or higher.',
   'Describe; do not judge or advise. British English.',
 ].join('\n');
 
@@ -152,8 +203,8 @@ export interface InsightResult {
 
 /**
  * Asks the model to describe the facts, then checks the reply: valid JSON,
- * no advice, and no figure that isn't one of the facts. Any failure falls
- * back to the plain sentences, so the caller always has something true to show.
+ * no advice, no figure that isn't one of the facts, and no comparison the
+ * facts don't make. Any failure falls back to the plain sentences, so the caller always has something true to show.
  */
 export async function generateInsights(
   provider: AiProvider | null,
@@ -187,6 +238,9 @@ export async function generateInsights(
     if (readsAsJudgement(text)) return { ...fallback('judgement'), reply };
     if (!isGrounded(text, figures) || !multiplesGrounded(text, figures.multiples)) {
       return { ...fallback('ungrounded'), reply };
+    }
+    if (!comparisonsGrounded(value.sentences, figures.comparisons) || comparesCounts(text)) {
+      return { ...fallback('comparison'), reply };
     }
     return { source: 'ai', sentences: value.sentences, reply };
   } catch (error) {

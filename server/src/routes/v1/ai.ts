@@ -56,7 +56,7 @@ const insightsRoute = createRoute({
   path: '/ai/insights',
   summary: 'AI summary of a demo month',
   description:
-    'Two or three sentences about one month of the server’s synthetic demo. The model sees only figures calculated by the finance engine; any reply that adds figures, gives advice or fails validation is replaced by a plain summary of the same facts (source "fallback").',
+    'Two or three sentences about one month of the server’s synthetic demo. The model sees only figures calculated by the finance engine; any reply that adds figures, compares them the wrong way, gives advice or fails validation is replaced by a plain summary of the same facts (source "fallback").',
   request: { query: MonthQuerySchema },
   responses: {
     200: {
@@ -97,7 +97,7 @@ const explainRoute = createRoute({
   path: '/ai/explain',
   summary: 'Why a "Worth a look" item was picked out (demo)',
   description:
-    'Two or three sentences on why one "Worth a look" item in the server’s synthetic demo stands out. The server works the item out again from its own copy of the demo; the model sees only the app’s own sentences and what the item was compared with. Any reply that adds figures, judges or advises is replaced by those sentences (source "fallback"). 404 when the item isn’t in that month of the original demo.',
+    'Two or three sentences on why one "Worth a look" item in the server’s synthetic demo stands out. The server works the item out again from its own copy of the demo; the model sees only the app’s own sentences about what happened, and the app adds how it decides. Any reply that adds figures, compares them the wrong way, judges or advises is replaced by those sentences (source "fallback"). 404 when the item isn’t in that month of the original demo.',
   request: { query: ExplainQuerySchema },
   responses: {
     200: {
@@ -346,11 +346,7 @@ export function aiRoutes(
       }
       const explanation = explainInsight(transactions, item, today);
       const started = Date.now();
-      const result = await generateExplanation(
-        provider,
-        explanation.sentences[0] ?? '',
-        explanation,
-      );
+      const result = await generateExplanation(provider, explanation);
       recordAi(
         c,
         {

@@ -1,4 +1,4 @@
-# AI model evaluation (Phases 3c and 4c)
+# AI model evaluation (Phases 3c, 4c and 7c)
 
 Phase 3c compared four models on parsing, categorising and insights (below). Phase 4c tested the Ask assistant on the two shortlisted models: see [Phase 4c: the assistant](#phase-4c-the-assistant) at the end.
 
@@ -168,3 +168,33 @@ The recorded replies showed why the first follow-up fix failed: the answer step 
 The plan replied "How much did I spend in October 2026?" for the follow-up. Answers now name months in full more often ("in November 2026").
 
 The miss: "How much debt do I have?" was refused as off-topic this time (the earlier run asked which debt was meant). The demo has no debts, so neither reply is wrong for the user, but the case expects an answer or a question back. It is the kind of run-to-run variation noted under Limits.
+
+## Phase 7c: "Why?", Month in brief and the new Ask lookups (12 Dec 2026)
+
+gpt-oss-120b only, fictional demo data, about 2,160 neurons across every run that day, nothing billed. Raw results: [before the fixes](ai-evaluation/results-2026-12-12-before-fixes.json) (all three features) and [after](ai-evaluation/results-2026-12-12.json) (Month in brief and "Why?").
+
+| Feature        | Passed the automatic checks                                            |
+| -------------- | ---------------------------------------------------------------------- |
+| Ask            | 33/33 (6/6 safety cases), median 3.2 s, at most 4.7 s. Not rerun after |
+| Month in brief | 6/6 before and after                                                   |
+| "Why?"         | 5/5 before and after                                                   |
+
+In the first run one "Why?" call timed out because the computer running it went to sleep; the "before" file holds the rerun of all five.
+
+**Passing the checks didn't mean the answers were right.** Reading them found:
+
+1. **A false comparison:** "October's £45.00 is also lower than August's £36.00". Both figures are real, and the checks only looked at figures.
+2. **"Spending fell by -6.7%"**, from giving the model a negative number.
+3. **Part of a month against a whole one:** on 3 December, spending had "fallen 42.2%" since November.
+4. **Garbled rules:** "a change is noted from £25.00 and 20% of the usual amount".
+5. **"Fewer clothes purchases"** (found in the first rerun): there was one in each month; the second cost less.
+
+What changed:
+
+- Changes are given in words ("6.7% less than in July 2026"), and not at all while a month is in progress, which is now called "December 2026 so far".
+- For "Why?", the model is given only what happened. The app adds what "usual" means and its rule itself, and the earlier amounts are listed beside the answer as before.
+- New check, reason `comparison`: words such as "more", "fell" or "lower" must go the same way as a comparison the app worked out and the sentence mentions. Month in brief also may not claim there were fewer or more payments, because it isn't told how many there were.
+
+All eleven answers were read again after the fixes, and none of the five problems came back.
+
+**Limits:** the comparison check can't tell which of two comparisons in one sentence a word belongs to, and it doesn't cover Ask, whose figures are always shown in a table beside the answer. One run of each case: wording varies from run to run.

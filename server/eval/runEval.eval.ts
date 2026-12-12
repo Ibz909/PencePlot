@@ -253,7 +253,7 @@ function explainItems(months: readonly string[]): WorthALookItem[] {
 
 async function scoreExplain(provider: AiProvider, item: WorthALookItem) {
   const explanation = explainInsight(evalTransactions, item, evalToday);
-  const result = await generateExplanation(provider, explanation.sentences[0] ?? '', explanation);
+  const result = await generateExplanation(provider, explanation);
   return {
     id: item.id,
     outcome: result.source === 'ai' ? 'ai' : `fallback:${result.fallbackReason ?? 'unknown'}`,

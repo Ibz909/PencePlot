@@ -63,7 +63,9 @@ describe('explainInsight', () => {
         { label: '15 Aug 2026', value: '£40.00' },
       ],
     });
-    expect(e.figures.multiples).toEqual([3, 1.5]);
+    expect(e.figures.multiples).toEqual(expect.arrayContaining([3, 1.5]));
+    expect(e.method).toEqual([e.sentences[2]]);
+    expect(e.direction).toBe('more');
   });
 
   it('lists at most six earlier payments, saying how many there were', () => {

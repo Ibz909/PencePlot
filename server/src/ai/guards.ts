@@ -51,14 +51,62 @@ export function isGrounded(
   );
 }
 
+export type Direction = 'more' | 'less';
+
+/** Words that say one figure is more than, or less than, another. "Up" and "down" count only beside a figure or a comparison, so "made up 51%" doesn't. */
+const COMPARING: Record<Direction, RegExp> = {
+  more: /\b(?:more|higher|highest|greater|above|exceed(?:s|ed|ing)?|ahead|ris(?:e|es|en|ing)|rose|increas(?:e|es|ed|ing)|gr(?:ew|own|owth)|climb(?:s|ed)?|jump(?:s|ed)?)\b|(?<!\b(?:made|make|makes|making)\s)\bup (?:by |on |from |against )?(?:£|\d|last|the (?:month|usual)|usual|[A-Z])/,
+  less: /\b(?:less|lower|lowest|fewer|smaller|below|fall(?:s|en|ing)?|fell|drop(?:s|ped|ping)?|decreas(?:e|es|ed|ing)|declin(?:e|es|ed|ing)|reduc(?:e|es|ed|ing|tion))\b|\bbehind (?:the )?(?:usual|schedule|pace)\b|[\d%] behind\b|\bdown (?:by |on |from |against )?(?:£|\d|last|the (?:month|usual)|usual|[A-Z])/,
+};
+
+/** Which directions the text claims. */
+export function directionsClaimed(text: string): Direction[] {
+  return (['more', 'less'] as const).filter((d) => COMPARING[d].test(text));
+}
+
+/** A comparison the app worked out, and the words or figures that show a sentence is about it. */
+export interface Comparison {
+  direction: Direction;
+  mentions: readonly string[];
+}
+
+/**
+ * True when every "more", "fell" or "lower" in a sentence goes the same way
+ * as a comparison the app worked out and the sentence mentions. Real figures
+ * can still be compared wrongly ("£45.00, lower than £36.00"), which
+ * checking the figures alone doesn't catch. It can't tell which of two
+ * comparisons in one sentence a word belongs to.
+ */
+export function comparisonsGrounded(
+  sentences: readonly string[],
+  comparisons: readonly Comparison[],
+): boolean {
+  return sentences.every((sentence) => {
+    const known = comparisons.filter((c) => c.mentions.some((m) => sentence.includes(m)));
+    return directionsClaimed(sentence).every((d) => known.some((c) => c.direction === d));
+  });
+}
+
+const COUNT_COMPARED =
+  /\bfewer\b|\b(?:more|extra|additional) (?:[\w&’'-]+ ){0,2}(?:payments|purchases|transactions|orders|trips|visits)\b/i;
+
+/** "Fewer clothes purchases": a claim about how many, not how much. Wrong wherever the model isn't given counts. */
+export function comparesCounts(text: string): boolean {
+  return COUNT_COMPARED.test(text);
+}
+
 const MULTIPLE = /(\d+(?:\.\d+)?)\s?(?:×|x\b|times\b)/gi;
+
+export function multiplesMentioned(text: string): number[] {
+  return [...text.matchAll(MULTIPLE)].map(([, value = '0']) => Number(value));
+}
 
 /**
  * True when every "1.9×" or "1.9 times" in the text is one of the
  * given multiples, so "3× your usual" can't be invented either.
  */
 export function multiplesGrounded(text: string, multiples: readonly number[]): boolean {
-  return [...text.matchAll(MULTIPLE)].every(([, value = '']) =>
-    multiples.some((m) => Math.abs(m - Number(value)) < 0.05),
+  return multiplesMentioned(text).every((value) =>
+    multiples.some((m) => Math.abs(m - value) < 0.05),
   );
 }
