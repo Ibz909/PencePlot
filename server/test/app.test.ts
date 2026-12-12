@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_BODY_BYTES, RATE_LIMIT_PER_MINUTE } from '../src/app';
+import { MAX_BODY_BYTES } from '../src/app';
 import type { RateLimiter } from '../src/env';
 import { createMemoryRateLimiter } from '../src/lib/memoryRateLimiter';
+import { RATE_LIMIT_PER_MINUTE } from '../src/limits';
 import type { ErrorJson } from './helpers';
 import { ENV, NOW, setup } from './helpers';
 
@@ -197,24 +198,6 @@ describe('rate limiting', () => {
     expect(other.status).toBe(200);
     time = 60_000;
     expect((await call('/api/v1/health', fromClient)).status).toBe(200);
-  });
-
-  it('uses the Cloudflare binding when one is configured', async () => {
-    const keys: string[] = [];
-    const binding: RateLimiter = {
-      limit: ({ key }) => {
-        keys.push(key);
-        return Promise.resolve({ success: false });
-      },
-    };
-    const { call } = setup();
-    const response = await call(
-      '/api/v1/health',
-      { headers: { 'cf-connecting-ip': '203.0.113.9' } },
-      { ...ENV, RATE_LIMITER: binding },
-    );
-    expect(response.status).toBe(429);
-    expect(keys).toEqual(['203.0.113.9']);
   });
 
   it('never counts CORS preflights', async () => {

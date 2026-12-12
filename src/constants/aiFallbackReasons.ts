@@ -4,8 +4,9 @@ export const FALLBACK_REASONS: Record<string, string> = {
   judgement: 'the AI’s answer made a judgement',
   ungrounded: 'the AI’s answer used figures it wasn’t given',
   'invalid-output': 'the AI’s answer couldn’t be read',
-  quota: 'today’s free AI allowance has been used',
+  quota: 'it’s resting until tomorrow: today’s free allowance has been used',
+  'visitor-quota': 'your network has reached today’s limit for AI requests',
   timeout: 'the AI took too long',
-  'not-configured': 'AI isn’t set up on the server',
+  'not-configured': 'AI isn’t available on the server',
   error: 'the AI couldn’t answer',
 };

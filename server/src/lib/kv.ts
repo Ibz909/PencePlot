@@ -1,7 +1,8 @@
 /**
- * The part of Cloudflare's KV binding the API uses, so the binding can be
- * passed in as it is. KV is eventually consistent and has no transactions:
- * two requests racing on one key can overwrite each other, which is
+ * A small key-value store with expiry: the shape of Cloudflare KV, kept by
+ * the Durable Object (store/core.ts) once deployed. Single reads and writes
+ * are immediate and consistent, but there are no transactions: two requests
+ * reading then writing one key can overwrite each other, which is
  * acceptable for a single-visitor demo.
  */
 export interface KvStore {
@@ -22,7 +23,7 @@ export interface KvStore {
 /**
  * A KV store held in memory, with expiry, for local development and tests.
  * Each Worker isolate would keep its own copy, so it is never used once
- * deployed: there the BANK_KV binding is required.
+ * deployed: there the STORE binding is required.
  */
 export function createMemoryKv(now: () => number = () => Date.now()): KvStore & { size(): number } {
   const entries = new Map<string, { value: string; expiresAt: number | null }>();

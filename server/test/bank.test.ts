@@ -22,7 +22,7 @@ function bankApp(options: AppOptions = {}) {
   const kv = createMemoryKv(() => time);
   const context = setup({
     now: () => new Date(time),
-    bankKv: kv,
+    memoryKv: kv,
     webhookDelaysMs: [0, 0],
     ...options,
   });
@@ -148,14 +148,6 @@ describe('simulated bank: access', () => {
       code: 'BANK_UNAVAILABLE',
       reason: 'not-configured',
     });
-  });
-
-  it('refuses the in-memory store in production: BANK_KV is required there', async () => {
-    const { call } = bankApp();
-    const production: Bindings = { ...ENV, ENVIRONMENT: 'production' };
-    expect((await call('/api/v1/bank/link', { method: 'POST' }, production)).status).toBe(503);
-    const withKv: Bindings = { ...production, BANK_KV: createMemoryKv() };
-    expect((await call('/api/v1/bank/link', { method: 'POST' }, withKv)).status).toBe(201);
   });
 
   it('lets the site send the bank’s headers across origins', async () => {

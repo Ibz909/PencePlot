@@ -5,32 +5,29 @@ import type { AiProvider } from './ai/provider';
 import type { AiBinding } from './ai/workersAiProvider';
 import type { KvStore } from './lib/kv';
 import type { AiLog, Logger } from './lib/logger';
+import type { StoreBinding } from './store/types';
 
-/**
- * The shape of Cloudflare's Rate Limiting binding, so the binding can be
- * passed in as it is. Locally an in-memory limiter with the same shape is used.
- */
+/** A per-minute limit held in memory: development without the store, and tests. */
 export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-/** What Cloudflare passes to the Worker: plain-text vars and (later) bindings. */
+/** What Cloudflare passes to the Worker: plain-text vars, bindings and one secret. */
 export interface Bindings {
   ENVIRONMENT?: string;
   ALLOWED_ORIGINS?: string;
-  /** Optional. Used only once it is confirmed to be free on the Workers Free plan. */
-  RATE_LIMITER?: RateLimiter;
-  /** As RATE_LIMITER, for the stricter limit on AI routes. */
-  AI_RATE_LIMITER?: RateLimiter;
+  /**
+   * The Durable Object behind every limit, the saved answers and the
+   * simulated bank. Required in production; without it, development falls
+   * back to memory.
+   */
+  STORE?: StoreBinding;
   /** The Workers AI binding: present only with `npm run worker:dev:ai` (or once deployed). */
   AI?: AiBinding;
   /** Which shortlisted model to use; defaults to gpt-oss-120b (see docs/AI_EVALUATION.md). */
   AI_MODEL?: string;
-  /**
-   * KV for the simulated bank: links, idempotency records and webhook events,
-   * all with a TTL. Locally an in-memory store is used when it's absent.
-   */
-  BANK_KV?: KvStore;
+  /** The off switch: "false" stops every model call. The rest keeps working. */
+  AI_ENABLED?: string;
   /** Signs and verifies the simulated bank's webhooks. A Worker secret; locally in .dev.vars. */
   WEBHOOK_SIGNING_SECRET?: string;
 }
@@ -53,6 +50,7 @@ const origin = z
 export const configSchema = z.object({
   environment: z.enum(['development', 'production']),
   allowedOrigins: z.array(origin).min(1),
+  aiEnabled: z.enum(['true', 'false']).transform((value) => value === 'true'),
   aiModel: z.string().refine(isAiModelId, 'AI_MODEL must be one of the shortlisted models'),
 });
 
@@ -62,12 +60,17 @@ export type ConfigResult = { ok: true; config: Config } | { ok: false; problem: 
 
 /** Validates the Worker's vars. Pure, so it is easy to test. */
 export function parseConfig(bindings: Bindings): ConfigResult {
+  // Without it every limit would be per isolate, and the daily cap gone.
+  if (bindings.ENVIRONMENT === 'production' && !bindings.STORE) {
+    return { ok: false, problem: 'Production needs the STORE binding' };
+  }
   const result = configSchema.safeParse({
     environment: bindings.ENVIRONMENT,
     allowedOrigins: (bindings.ALLOWED_ORIGINS ?? '')
       .split(',')
       .map((value) => value.trim())
       .filter(Boolean),
+    aiEnabled: bindings.AI_ENABLED ?? 'true',
     aiModel: bindings.AI_MODEL ?? DEFAULT_AI_MODEL,
   });
   return result.success
@@ -92,17 +95,17 @@ export interface AppEnv {
 export interface AppOptions {
   now?: () => Date;
   logger?: Logger;
-  /** Used when no RATE_LIMITER binding is present. */
+  /** Used when no STORE binding is present (development only). */
   rateLimiter?: RateLimiter;
-  /** Used when no AI_RATE_LIMITER binding is present. */
+  /** As rateLimiter, for the stricter limit on AI routes. */
   aiRateLimiter?: RateLimiter;
   /**
    * Overrides provider selection (tests). `null` means no AI is available.
    * Otherwise: the binding if present, the mock in development, else none.
    */
   aiProvider?: AiProvider | null;
-  /** Used when no BANK_KV binding is present, in development only. */
-  bankKv?: KvStore;
+  /** Holds bank data and saved answers when no STORE binding is present (development only). */
+  memoryKv?: KvStore;
   /**
    * How the simulated bank's webhooks reach the receiver. Defaults to the
    * app's own fetch, in memory (a Worker can't request its own address).

@@ -5,7 +5,7 @@ import { AiUnavailableError } from '../src/ai/provider';
 import { createMemoryRateLimiter } from '../src/lib/memoryRateLimiter';
 import type { AppOptions } from '../src/env';
 import type { ErrorJson } from './helpers';
-import { ENV, setup } from './helpers';
+import { setup } from './helpers';
 
 interface Insights {
   source: 'ai' | 'fallback';
@@ -249,7 +249,7 @@ describe('POST /api/v1/ai/parse-transaction', () => {
   });
 
   it.each([
-    ['quota', 'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.'],
+    ['quota', 'The demo’s AI is resting until tomorrow: today’s free allowance has been used.'],
     ['timeout', 'The AI took too long to answer. Please try again.'],
     ['not-configured', 'AI isn’t available on this server.'],
   ] as const)('explains a %s failure with a 503', async (reason, message) => {
@@ -260,20 +260,6 @@ describe('POST /api/v1/ai/parse-transaction', () => {
     ).response;
     expect(res.status).toBe(503);
     expect((await res.json<ErrorJson>()).error).toMatchObject({ reason, message });
-  });
-
-  it('never uses the mock in production', async () => {
-    const { call } = setup();
-    const res = await call(
-      '/api/v1/ai/parse-transaction',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: 'coffee £3.40' }),
-      },
-      { ...ENV, ENVIRONMENT: 'production' },
-    );
-    expect(res.status).toBe(503);
   });
 });
 

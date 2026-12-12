@@ -5,7 +5,10 @@ import { ApiError } from '../../lib/errors';
 import { SIGNATURE_HEADER, verifySignature } from '../../lib/hmac';
 import { idempotent, IDEMPOTENCY_HEADER } from '../../lib/idempotency';
 import type { KvStore } from '../../lib/kv';
+import { visitorKey } from '../../lib/visitor';
+import { VISITOR_BANK_LINKS_PER_DAY } from '../../limits';
 import { ErrorSchema, errorResponses } from '../../schemas';
+import { storeFor } from '../../store/storeFor';
 import { BankEventSchema as BankEventContract } from '../../../../src/shared/api/contracts';
 import { createSimulatedBank, linkIdFor } from '../../services/bank/simulatedBankProvider';
 import {
@@ -267,21 +270,20 @@ async function inBackground(c: Context<AppEnv>, work: Promise<unknown>) {
 
 export function bankRoutes({
   now,
-  kvFor,
+  memoryKv,
   deliver,
   webhookDelaysMs,
 }: {
   now: () => Date;
-  /** The KV store for this request, or null if none may be used. */
-  kvFor: (c: Context<AppEnv>) => KvStore | null;
+  /** Used without the STORE binding, which production always has. */
+  memoryKv: KvStore;
   deliver: (request: Request, env: Bindings) => Promise<Response>;
   webhookDelaysMs?: readonly number[];
 }) {
   const needs = (c: Context<AppEnv>) => {
-    const kv = kvFor(c);
     const secret = c.env.WEBHOOK_SIGNING_SECRET;
-    if (!kv || !secret) throw notConfigured();
-    return { kv, secret };
+    if (!secret) throw notConfigured();
+    return { kv: storeFor(c) ?? memoryKv, secret };
   };
 
   const bankFor = (c: Context<AppEnv>) => {
@@ -309,6 +311,18 @@ export function bankRoutes({
   return app
     .openapi(connectRoute, async (c) => {
       const { bank } = bankFor(c);
+      const allowed = await storeFor(c)?.countToday(
+        'bank-link',
+        visitorKey(c) ?? 'local',
+        VISITOR_BANK_LINKS_PER_DAY,
+      );
+      if (allowed === false) {
+        throw new ApiError(
+          429,
+          'RATE_LIMITED',
+          'Your network has reached today’s limit for new connections. You can connect again tomorrow.',
+        );
+      }
       const link = await bank.connect();
       const accounts = (await bank.accounts(link.accessToken)) ?? [];
       return c.json(

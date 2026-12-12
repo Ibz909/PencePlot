@@ -63,6 +63,11 @@ describe('AI client', () => {
     ],
     [
       503,
+      { error: { code: 'AI_UNAVAILABLE', message: 'm', requestId: 'r', reason: 'visitor-quota' } },
+      'visitor-quota',
+    ],
+    [
+      503,
       { error: { code: 'AI_UNAVAILABLE', message: 'm', requestId: 'r', reason: 'timeout' } },
       'timeout',
     ],

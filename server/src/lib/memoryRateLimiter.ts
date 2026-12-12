@@ -2,10 +2,8 @@ import type { RateLimiter } from '../env';
 
 /**
  * A fixed-window counter held in memory: `limit` requests per key in each
- * window. Good enough for local development and tests. On Cloudflare each
- * isolate would keep its own counts, so it is best-effort only there; the
- * platform's free daily request cap is the hard backstop, and it rejects
- * rather than bills.
+ * window. The Durable Object uses it too: there is only one of those, so
+ * its counts cover every visitor.
  */
 export function createMemoryRateLimiter({
   limit,

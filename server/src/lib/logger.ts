@@ -20,7 +20,8 @@ export interface AiLog {
   task: string;
   /** "rule" when a local rule answered and no model was called. */
   model: string;
-  outcome: 'ok' | 'fallback' | 'unavailable' | 'not-understood';
+  /** "saved" when an answer written earlier today was reused. */
+  outcome: 'ok' | 'saved' | 'fallback' | 'unavailable' | 'not-understood';
   reason?: string;
   inputTokens?: number;
   outputTokens?: number;

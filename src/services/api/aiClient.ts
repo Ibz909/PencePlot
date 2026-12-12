@@ -22,6 +22,7 @@ export type AiErrorKind =
   | 'timeout'
   | 'rate-limited'
   | 'quota'
+  | 'visitor-quota'
   | 'unavailable'
   | 'rejected'
   | 'not-found'
@@ -31,7 +32,9 @@ const MESSAGES: Record<AiErrorKind, string> = {
   offline: 'The demo AI server isn’t reachable right now. Please try again later.',
   timeout: 'The AI took too long to answer. Please try again.',
   'rate-limited': 'Too many AI requests. Please wait a minute and try again.',
-  quota: 'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.',
+  quota: 'The demo’s AI is resting until tomorrow: today’s free allowance has been used.',
+  'visitor-quota':
+    'Your network has reached today’s limit for demo AI requests. You can ask again tomorrow.',
   unavailable: 'The AI couldn’t answer this time. Please try again.',
   rejected: 'The server couldn’t accept that. Please check what you typed.',
   'not-found': 'That isn’t in the original demo data, so the server can’t explain it.',
@@ -147,7 +150,7 @@ function errorFrom(status: number, body: unknown): AiRequestError {
   const reason = error.success ? error.data.error.reason : undefined;
   if (status === 429) return new AiRequestError('rate-limited');
   if (status === 503) {
-    if (reason === 'quota') return new AiRequestError('quota');
+    if (reason === 'quota' || reason === 'visitor-quota') return new AiRequestError(reason);
     if (reason === 'timeout') return new AiRequestError('timeout');
     return new AiRequestError('unavailable');
   }

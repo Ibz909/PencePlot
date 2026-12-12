@@ -14,6 +14,10 @@ export const ErrorSchema = z
 
 export const errorResponses = {
   400: { description: 'Invalid input', content: { 'application/json': { schema: ErrorSchema } } },
+  403: {
+    description: 'Not from the PencePlot site (AI and bank routes, once deployed)',
+    content: { 'application/json': { schema: ErrorSchema } },
+  },
   429: {
     description: 'Too many requests',
     content: { 'application/json': { schema: ErrorSchema } },

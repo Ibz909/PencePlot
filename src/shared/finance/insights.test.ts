@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest';
 import type { Transaction } from '../../models/transaction';
 import { makeTransaction } from '../../test/fixtures';
 import { generateDemoData } from '../demo/demoData';
+import { subMonths } from 'date-fns';
+import { parseIsoDate, toIsoDate } from '../../utils/dates';
+import { median } from './regularPayments';
 import {
+  comparedPayments,
   findUnusualTransactions,
   MAX_WORTH_A_LOOK,
   monthChanges,
+  monthsBefore,
   payeeKey,
   spendingPace,
   worthALook,
@@ -50,7 +55,33 @@ describe('payeeKey', () => {
   });
 });
 
+describe('monthsBefore', () => {
+  it('matches the calendar library for every day of two years, leap day included', () => {
+    for (let i = 0; i < 731; i++) {
+      const date = toIsoDate(new Date(2027, 0, 1 + i, 12));
+      for (const months of [1, 6, 12]) {
+        expect(monthsBefore(date, months)).toBe(toIsoDate(subMonths(parseIsoDate(date), months)));
+      }
+    }
+  });
+});
+
 describe('findUnusualTransactions', () => {
+  it('uses the same usual amounts as working each one out from the list', () => {
+    const { transactions } = generateDemoData(new Date(2026, 10, 15, 12));
+    const byId = new Map(transactions.map((t) => [t.id, t]));
+    let checked = 0;
+    for (const [id, reason] of findUnusualTransactions(transactions, TODAY)) {
+      const t = byId.get(id);
+      if (!t || !('usualPence' in reason)) continue;
+      const scope = reason.kind === 'above-usual-payee' ? 'payee' : 'category';
+      const amounts = comparedPayments(transactions, t, scope, TODAY).map((p) => p.amountPence);
+      expect(reason.usualPence).toBe(Math.round(median(amounts)));
+      checked += 1;
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
   it('flags a payment well above what the payee usually costs', () => {
     const t = spend('big', '2026-11-10', 90);
     const unusual = findUnusualTransactions([...history([40, 42, 38]), t], TODAY);

@@ -2,6 +2,9 @@ import type { Context } from 'hono';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 import type { AiLog } from '../lib/logger';
+import { visitorKey } from '../lib/visitor';
+import { storeFor } from '../store/storeFor';
+import { withBudget } from './budget';
 import { createMockProvider } from './mockProvider';
 import type { AiProvider, AiReply, UnavailableReason } from './provider';
 import { AiUnavailableError } from './provider';
@@ -10,11 +13,31 @@ import { createWorkersAiProvider } from './workersAiProvider';
 const mock = createMockProvider();
 
 /**
+ * The provider for this request, inside the day's limits when there is a
+ * store to count them, or null when AI is switched off or not set up.
+ */
+export function selectProvider(
+  c: Context<AppEnv>,
+  injected: AiProvider | null | undefined,
+): AiProvider | null {
+  if (!c.var.config.aiEnabled) return null;
+  const provider = chooseProvider(c, injected);
+  const store = storeFor(c);
+  // The development mock costs nothing, so it isn't counted.
+  if (!provider || !store || provider === mock) return provider;
+  return withBudget(provider, {
+    store,
+    visitor: visitorKey(c) ?? 'local',
+    model: c.var.config.aiModel,
+  });
+}
+
+/**
  * Which provider answers this request: an injected one (tests), the Workers
  * AI binding when present, the mock in development, otherwise none. The mock
  * is never used in production, so fake output can't be presented as AI.
  */
-export function selectProvider(
+function chooseProvider(
   c: Context<AppEnv>,
   injected: AiProvider | null | undefined,
 ): AiProvider | null {
@@ -26,7 +49,9 @@ export function selectProvider(
 const MESSAGES: Record<UnavailableReason, string> = {
   'not-configured': 'AI isn’t available on this server.',
   timeout: 'The AI took too long to answer. Please try again.',
-  quota: 'Today’s free demo AI allowance has been used. It resets at 00:00 UTC.',
+  quota: 'The demo’s AI is resting until tomorrow: today’s free allowance has been used.',
+  'visitor-quota':
+    'Your network has reached today’s limit for demo AI requests. You can ask again tomorrow.',
   'invalid-output': 'The AI’s answer didn’t pass our checks, so it wasn’t used.',
   error: 'The AI couldn’t answer just now. Please try again.',
 };
