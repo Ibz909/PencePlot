@@ -257,6 +257,15 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - `docs/DEPLOYMENT.md`: how to deploy, check and switch off.
   - 1,380 tests in 121 files (35 more than 7b).
 - **AI evaluation before deploying (12 Dec 2026), £0.** Every case passed the automatic checks, but reading the answers found a false comparison, "fell by -6.7%", part of a month compared with a whole one, and garbled rules. Fixed, with a new check on comparisons (reason `comparison`), and rerun: see AI_EVALUATION.md, Phase 7c. 1,394 tests in 121 files (14 more than 7c-1); browser-checked with the mock model.
+- **Deployed by the owner (12 Dec 2026), £0.** Not connected to the site. Live checks with fictional data: health, all AI routes, the simulated bank with its signed webhook, 403 without the site's origin, 429 after 10 AI requests in a minute, and saved answers all worked. Daily limits weren't exercised live.
+  - **CPU (limit 10 ms):** 11–24 ms on the first requests, mostly 3–8 ms once warm. No error 1102, but Cloudflare only tolerates occasional overruns.
+  - **AI speed:** 7–17 s at first with one 20 s timeout, then 2.6–7.3 s.
+- **7c-2 plan approved 13 Dec 2026:** 7c-2a cuts the CPU of first requests; the owner redeploys and it's measured again; 7c-2b connects the site and corrects the Privacy page. The 20 s AI timeout stays.
+- **7c-2a, warm-up (13 Dec 2026). Not deployed yet; no dependency change; £0.**
+  - The cost was first-run code (framework and Zod), not the calculations. `server/src/warmUp.ts` runs it during start-up.
+  - First requests in Cloudflare's local runtime, median of 8 cold starts, before and after: Month in brief 20 → 7 ms, "Why?" 21 → 7 ms, a refused question 7 → 4 ms, health 4 → 1 ms. These are elapsed times without AI or the store, not Cloudflare's CPU figures.
+  - The bundle no longer includes icons or React (226 → 216 KB gzipped).
+  - 1,399 tests in 122 files.
 
 ## Decisions pending
 
@@ -279,4 +288,4 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Next recommended step
 
-Merge the AI wording fixes. Then, each with the owner's go-ahead: deploy the Worker (docs/DEPLOYMENT.md), and build 7c-2 (connect the site).
+Merge 7c-2a. Then, each with the owner's go-ahead: redeploy the Worker, measure first requests again, and build 7c-2b (connect the site) if they're at or near 10 ms with no error 1102.

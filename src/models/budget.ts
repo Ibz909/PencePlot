@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getCategory } from '../constants/categories';
+import { getCategoryDefinition } from '../shared/categories';
 import { idSchema, isoDateTimeSchema, penceSchema } from './primitives';
 
 export const BUDGET_SCOPES = ['overall', 'category'] as const;
@@ -34,7 +34,7 @@ function checkScope(
   }
   if (!value.categoryId) {
     ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'Choose a category' });
-  } else if (getCategory(value.categoryId)?.type !== 'expense') {
+  } else if (getCategoryDefinition(value.categoryId)?.type !== 'expense') {
     ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'Choose a spending category' });
   }
 }

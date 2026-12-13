@@ -95,6 +95,8 @@ export interface AppEnv {
 export interface AppOptions {
   now?: () => Date;
   logger?: Logger;
+  /** Makes each request's ID. The warm-up replaces it: random values aren't allowed while a Worker starts. */
+  newRequestId?: () => string;
   /** Used when no STORE binding is present (development only). */
   rateLimiter?: RateLimiter;
   /** As rateLimiter, for the stricter limit on AI routes. */

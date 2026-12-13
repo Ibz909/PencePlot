@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-// Every source file under src/shared, as text (Vite loads them at test time).
-const sources = import.meta.glob<string>(['./**/*.ts', '!./**/*.test.ts'], {
+// Every source file under src/shared and src/models, as text (Vite loads them at test time).
+const sources = import.meta.glob<string>(['./**/*.ts', '../models/**/*.ts', '!../**/*.test.ts'], {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 
-// Shared code must run on the server later, so it may not pull in the UI.
+// The server runs this code, so it may not pull in the UI.
 const FORBIDDEN = [
   /from 'react/,
   /from 'lucide-react'/,
@@ -18,7 +18,7 @@ const FORBIDDEN = [
   /features\//,
 ];
 
-describe('src/shared', () => {
+describe('src/shared and src/models', () => {
   it('has source files to check', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(5);
   });
