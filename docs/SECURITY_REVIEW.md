@@ -12,7 +12,7 @@ _Phase 6c, 11 Dec 2026. Reviewed against the OWASP Top 10 (2025) and the OWASP T
 | Workers AI     | Cloudflare, called by the Worker                    | No: fictional demo data and the visitor's demo text |
 | CI and deploy  | GitHub Actions                                      | No                                                  |
 
-The live site has no server, no accounts and no cookies. The Worker isn't deployed yet (Phase 7c), so today its attack surface is a developer's own machine. The review still covers it as if deployed, because that's the next step.
+The live site has no accounts and no cookies. Since Phase 7c-2b, its demo mode calls the API Worker at `https://penceplot-api.penceplot.workers.dev`, deployed on the Workers Free plan; your own data never reaches it. This review was written before the Worker was deployed and covers it as if deployed.
 
 Evidence that the privacy claims hold is in tests: `src/features/privacy/*.test.tsx` (Phase 6b) checks the stored keys, what Reset leaves, backups and that your own data makes no network request.
 

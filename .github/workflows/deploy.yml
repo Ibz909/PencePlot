@@ -42,10 +42,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # VITE_API_BASE_URL is a repository variable (Settings → Secrets and
+      # variables → Actions → Variables), not a secret: it is the public
+      # address of the demo's API Worker and ends up in the built page. When
+      # it is unset the site is built without the demo's AI and bank
+      # features; deleting it and rerunning this workflow switches them off.
       - name: Build for the /<repository>/ sub-folder
         run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
 
       # GitHub Pages only knows index.html, so a refresh on /budgets would
       # get GitHub's 404 page. Serving the app as the 404 page lets the
