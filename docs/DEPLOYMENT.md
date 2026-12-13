@@ -27,6 +27,7 @@ Until it's set, the simulated bank answers "not set up" and everything else work
 - `GET /api/v1/health` answers `ok`.
 - `GET /api/v1/ai/insights` without the site's `Origin` answers 403.
 - In the dashboard, look at the Worker's CPU time and errors. **Error 1102 means a request went over the 10 ms CPU limit. If that happens, don't connect the site.**
+- No `warmUpSkipped` warning in the Worker's logs. One means part of the start-up warm-up failed: everything still works, but the first requests use more CPU.
 
 If a deploy changes how the AI words things, Month in brief and "Why?" answers already saved that day keep the old wording until midnight UTC.
 

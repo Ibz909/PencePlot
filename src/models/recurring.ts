@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { getCategory } from '../constants/categories';
+import { getCategoryDefinition } from '../shared/categories';
 import { DESCRIPTION_MAX_LENGTH, NOTES_MAX_LENGTH } from './transaction';
 import {
   idSchema,
@@ -49,7 +49,7 @@ function checkRules(
   ctx: z.RefinementCtx,
 ): void {
   if (value.categoryId !== '') {
-    const category = getCategory(value.categoryId);
+    const category = getCategoryDefinition(value.categoryId);
     if (!category) {
       ctx.addIssue({ code: 'custom', path: ['categoryId'], message: 'Choose a category' });
     } else if (category.type !== value.type) {

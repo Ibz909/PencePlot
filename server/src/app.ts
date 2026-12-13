@@ -49,6 +49,7 @@ const ALLOWED_METHODS: Readonly<Record<string, string>> = {
 export function createApp({
   now = () => new Date(),
   logger = consoleLogger,
+  newRequestId,
   rateLimiter = createMemoryRateLimiter({
     limit: RATE_LIMIT_PER_MINUTE,
     windowMs: RATE_LIMIT_WINDOW_SECONDS * 1000,
@@ -80,7 +81,7 @@ export function createApp({
   });
 
   // Outermost, so even errors get an ID, security headers and a log line.
-  app.use('*', requestContext(logger));
+  app.use('*', requestContext(logger, newRequestId));
   app.use(
     '*',
     secureHeaders({

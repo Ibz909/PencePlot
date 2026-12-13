@@ -7,9 +7,13 @@ import type { Logger } from '../lib/logger';
  * line when the response is ready. An ID sent by the client is ignored, so
  * logs can't be filled with misleading or oversized values.
  */
-export function requestContext(logger: Logger, now: () => number = () => Date.now()) {
+export function requestContext(
+  logger: Logger,
+  newRequestId: () => string = () => crypto.randomUUID(),
+  now: () => number = () => Date.now(),
+) {
   return createMiddleware<AppEnv>(async (c, next) => {
-    const requestId = crypto.randomUUID();
+    const requestId = newRequestId();
     c.set('requestId', requestId);
     const started = now();
     await next();

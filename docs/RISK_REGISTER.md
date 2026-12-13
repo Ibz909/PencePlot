@@ -131,3 +131,9 @@ See `docs/SECURITY_REVIEW.md` for the full review. These entries update the ones
 | S18 (new)     | Someone with many addresses uses up the day's AI allowance      | 2   | 1   | **Accepted:** the result is "AI is resting until tomorrow", never a bill. 40 requests a day per visitor, IPv6 counted per /64, saved answers, and an off switch.                                             |
 | S19 (new)     | Requests go over the free plan's 10 ms of CPU and fail          | 2   | 2   | **Open until deployed:** typical AI requests are now 1–4 ms on a laptop, but the first after a cold start is slower. Measured after deploying; the site isn't connected if it fails.                         |
 | P12 (new)     | The Worker handles visitors' IP addresses                       | 2   | 2   | Per-minute counts in memory only; daily counts under a hash with a salt replaced each day, deleted after it; Cloudflare's automatic request logs off. The Privacy page must say so before the site connects. |
+
+## Revision 6 (13 Dec 2026): deployed, not yet connected (Phase 7c-2a)
+
+| ID            | Risk                                                   | L   | I   | Mitigation and status                                                                                                                                                                              |
+| ------------- | ------------------------------------------------------ | --- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S19 (updated) | Requests go over the free plan's 10 ms of CPU and fail | 2   | 2   | **Open:** live first requests used 11–24 ms, with no failures. A warm-up during start-up cuts them to about a third locally. To be measured again after the next deploy, before the site connects. |

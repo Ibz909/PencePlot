@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { getCategory } from '../constants/categories';
-import { TRANSFER_CATEGORY_ID } from '../shared/categories';
+import { getCategoryDefinition, TRANSFER_CATEGORY_ID } from '../shared/categories';
 import {
   idSchema,
   isoDateSchema,
@@ -66,7 +65,7 @@ function checkCategory(
   ctx: z.RefinementCtx,
 ): void {
   if (value.categoryId === '') return; // already reported by the field's own rule
-  const category = getCategory(value.categoryId);
+  const category = getCategoryDefinition(value.categoryId);
   if (value.kind === 'transfer') {
     if (value.categoryId !== TRANSFER_CATEGORY_ID) {
       ctx.addIssue({
