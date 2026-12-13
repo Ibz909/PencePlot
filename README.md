@@ -7,7 +7,7 @@
 
 PencePlot is a personal finance tracker for recording income and spending in GBP, setting budgets, saving towards goals and seeing where your money goes. Built with React, TypeScript and Tailwind CSS.
 
-**Everything stays in your browser:** there is no server, no account and no tracking.
+**Your own data stays in your browser:** there's no account and no tracking, and nothing you record is sent anywhere. Only demo mode uses a server, for its AI and simulated-bank features on fictional data.
 
 ### [Try it live →](https://ibz909.github.io/PencePlot/)
 
@@ -33,23 +33,25 @@ Turn on **Demo data** in the top bar to explore with six months of fictional dat
 - **CSV import and export:** export transactions to open in a spreadsheet or keep as a backup. Imports are checked row by row and previewed before anything is saved, with duplicates skipped.
 - **Themes:** light, dark or follow your device, with no flash of the wrong theme on load.
 - **Demo data:** the **Demo data** switch in the top bar loads six months of clearly labelled fictional transactions, budgets, recurring payments and savings goals. Turning it off never touches your own records.
+- **Demo AI and simulated bank:** in demo mode, _Month in brief_, _Why?_, _Ask_ and _Describe it_ use Cloudflare Workers AI on the fictional data, and a simulated bank syncs fictional transactions. AI answers are labelled as AI and aren't financial advice. None of this is available for your own data.
 - **Safe reset:** delete everything after typing a confirmation word, with an option to export first.
 - **Accessible and responsive:** designed to meet WCAG 2.2 AA, with full keyboard support. Works on screens from 320px wide.
 
 ## Tech stack
 
-| Area    | Choice                                        | Why                                                                                          |
-| ------- | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| UI      | React 19 + TypeScript (strict)                | Function components and hooks; strict types catch mistakes before they run.                  |
-| Build   | Vite 8                                        | Fast dev server and builds; Vitest shares its configuration.                                 |
-| Styling | Tailwind CSS v4                               | Design tokens as CSS variables, so light and dark themes swap one set of values.             |
-| Routing | React Router 8                                | One layout route; each page's code loads the first time it's visited.                        |
-| Forms   | React Hook Form + Zod 4                       | One schema validates forms, stored data and CSV imports, and generates the TypeScript types. |
-| Charts  | Recharts                                      | Composable SVG charts, themed with the same tokens and loaded only when a chart is shown.    |
-| Dates   | date-fns                                      | Calendar maths in local time, without timezone surprises.                                    |
-| Icons   | Lucide React                                  | Consistent, tree-shakeable icons.                                                            |
-| Tests   | Vitest, React Testing Library, axe-core       | Tests use the app the way people do, plus automated accessibility checks.                    |
-| Quality | ESLint (type-aware), Prettier, GitHub Actions | Every pull request is type-checked, linted, tested and built.                                |
+| Area     | Choice                                             | Why                                                                                          |
+| -------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| UI       | React 19 + TypeScript (strict)                     | Function components and hooks; strict types catch mistakes before they run.                  |
+| Build    | Vite 8                                             | Fast dev server and builds; Vitest shares its configuration.                                 |
+| Styling  | Tailwind CSS v4                                    | Design tokens as CSS variables, so light and dark themes swap one set of values.             |
+| Routing  | React Router 8                                     | One layout route; each page's code loads the first time it's visited.                        |
+| Forms    | React Hook Form + Zod 4                            | One schema validates forms, stored data and CSV imports, and generates the TypeScript types. |
+| Charts   | Recharts                                           | Composable SVG charts, themed with the same tokens and loaded only when a chart is shown.    |
+| Dates    | date-fns                                           | Calendar maths in local time, without timezone surprises.                                    |
+| Icons    | Lucide React                                       | Consistent, tree-shakeable icons.                                                            |
+| Tests    | Vitest, React Testing Library, axe-core            | Tests use the app the way people do, plus automated accessibility checks.                    |
+| Quality  | ESLint (type-aware), Prettier, GitHub Actions      | Every pull request is type-checked, linted, tested and built.                                |
+| Demo API | Hono on Cloudflare Workers (free plan), Workers AI | Demo mode only. Runs on the free plan with daily limits, so it costs nothing.                |
 
 ## Getting started
 
@@ -128,7 +130,8 @@ Tests never depend on the real date: "today" is fixed. They run in UK time (`Eur
 
 ## Data and privacy
 
-- Your data is stored only in this browser's `localStorage`. Nothing is sent anywhere: there's no backend, analytics or third-party API.
+- Your own data is stored only in this browser's `localStorage`. None of it is sent anywhere, and there are no analytics.
+- Demo mode's AI and simulated-bank features send requests to PencePlot's API on Cloudflare Workers. They work on fictional data only. The in-app **Privacy** page (**How data is handled** in the sidebar) lists what each feature sends and what the server keeps.
 - Data isn't shared between browsers or devices. Clearing your browser's site data, or using a private window, removes it.
 - Use **Settings → Import and export** to keep a CSV backup of your transactions.
 

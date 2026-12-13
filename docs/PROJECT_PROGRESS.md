@@ -272,6 +272,13 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - No error 1102. Before the warm-up, first requests used 11–24 ms.
   - One request was cut off by a network drop on the testing Mac; the Worker still finished it and saved the answer.
   - **Go for 7c-2b.**
+- **7c-2b, connect the site (13 Dec 2026). Not merged; no dependency change; £0.**
+  - `deploy.yml` builds the site with `VITE_API_BASE_URL` from a repository variable, which the owner sets (DEPLOYMENT.md, "Connect the site"). Unset, the site builds exactly as before; deleting it and redeploying is the undo.
+  - Checked by building both ways: with the variable, the page allows calls to the API in its Content Security Policy and contains its address; without it, neither.
+  - Privacy page: "Why?" sends the month and item; Month in brief and "Why?" answers are saved for 24 hours; how the IP address is used (Cloudflare's per-minute counts, and daily counts under a salted code that is deleted about an hour after the UTC day ends).
+  - README no longer says there's no server; security review, architecture and data flow updated ("Why?" answers were wrongly listed as not stored). Risk register revision 7.
+  - New failure tests with the real API clients: Cloudflare's error page (error 1102), one the browser blocks, a server that never answers and one that can't be reached. Each feature explains itself and offers Try again, the rest of the page carries on, and your own data never calls the API.
+  - 1,409 tests in 123 files.
 
 ## Decisions pending
 
@@ -294,4 +301,4 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Next recommended step
 
-Build 7c-2b (connect the site and correct the Privacy page), with the owner's go-ahead.
+Merge 7c-2b, with the owner's go-ahead. The owner sets the repository variable, the site deploys, and the live site is checked in demo mode, including that your own data sends nothing. Then the 14-point report closes Phase 7.

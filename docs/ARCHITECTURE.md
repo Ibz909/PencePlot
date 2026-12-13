@@ -95,7 +95,7 @@ server/
   - The daily neuron budget guard (section 7) needs KV, so it waits for deployment. Until then, Workers AI's own hard stop at 10,000 neurons applies and surfaces as reason `quota`.
 - **As built in Phase 3b (3 Dec 2026), the browser side:**
   - `src/services/api/aiClient.ts` calls the AI routes with no credentials, a 25-second timeout, and checks every response against `src/shared/api/contracts.ts`. The Worker's tests check its responses against the same schemas.
-  - The client exists only when an API is configured: `VITE_API_BASE_URL` (a public address, never a secret), or the local Worker during development. A production build without it, like the live site today, has no AI features at all.
+  - The client exists only when an API is configured: `VITE_API_BASE_URL` (a public address, never a secret), or the local Worker during development. A production build without it has no AI features at all. The live site gets it from the repository variable `VITE_API_BASE_URL`, read by `deploy.yml` (since 7c-2b); deleting the variable and rerunning the deploy switches the features off.
   - AI features appear only in demo mode: "Month in brief" on Overview (written on request, cached in memory per month and day) and "Describe it" in Add transaction (fills the form; nothing is saved until the person adds it).
   - Local category suggestions (`src/shared/categorisation`) run in the browser in both modes and send nothing.
   - A Vite plugin (`build/csp.ts`) adds a meta Content Security Policy to production builds: only the app's own files, the inline theme script by its SHA-256 hash, network calls to the app's origin and the API, and no plugins, frames or workers. `frame-ancestors` can't be set by a meta tag on GitHub Pages.

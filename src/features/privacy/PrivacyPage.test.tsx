@@ -47,6 +47,21 @@ describe('Privacy page', () => {
     expect(section('What demo mode sends').getByText(/is connected to its server/)).toBeVisible();
   });
 
+  it('names every demo feature that sends something, and what the server keeps', () => {
+    renderRoute('/privacy', { aiClient: fakeAiClient() });
+    const sends = section('What demo mode sends');
+    for (const feature of ['Month in brief', 'Why?', 'Describe it', 'Ask', 'The simulated bank']) {
+      expect(sends.getByText(feature, { selector: 'strong' })).toBeVisible();
+    }
+    expect(sends.getByText(/sends the month and which item you asked about/)).toBeVisible();
+    expect(sends.getByText(/saves them for 24 hours/)).toBeVisible();
+    expect(sends.getByText(/Nothing you type is saved/)).toBeVisible();
+    expect(sends.getByText(/random value that changes every day/)).toBeVisible();
+    expect(
+      sends.getByText(/deleted within about an hour after the day ends \(UTC\)/),
+    ).toBeVisible();
+  });
+
   it('links back to Settings', async () => {
     const { user } = renderRoute('/privacy');
     await user.click(section('Your choices').getByRole('link', { name: 'Settings' }));

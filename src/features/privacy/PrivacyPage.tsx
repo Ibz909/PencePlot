@@ -73,6 +73,10 @@ export function PrivacyPage() {
             you picked. The server writes the summary from its own fictional data.
           </li>
           <li>
+            <strong className="font-medium text-foreground">Why?</strong>, under Worth a look, sends
+            the month and which item you asked about.
+          </li>
+          <li>
             <strong className="font-medium text-foreground">Describe it</strong>, in Add
             transaction, sends the sentence you type.
           </li>
@@ -96,8 +100,17 @@ export function PrivacyPage() {
           ). Like any host, Cloudflare keeps operational records of requests.
         </p>
         <p>
-          The server uses your IP address to limit how many requests are made each minute. PencePlot
-          doesn’t log or store it, and it never logs what you send.
+          Answers from Month in brief and “Why?” are about the fictional data, not about you, so the
+          server saves them for 24 hours and gives the same answer to anyone who asks the same thing
+          that day. Nothing you type is saved.
+        </p>
+        <p>
+          The server uses your IP address to limit how many requests are made. Per-minute counts are
+          kept by Cloudflare for about a minute. Daily limits are counted under a scrambled code
+          made from your address and a random value that changes every day, so the code can’t be
+          turned back into your address or linked to another day. The codes, their counts and the
+          random value are deleted within about an hour after the day ends (UTC). PencePlot never
+          logs your IP address or what you send.
         </p>
         <p>Please don’t type real personal or financial details into the demo.</p>
       </Section>

@@ -31,6 +31,32 @@ Until it's set, the simulated bank answers "not set up" and everything else work
 
 If a deploy changes how the AI words things, Month in brief and "Why?" answers already saved that day keep the old wording until midnight UTC.
 
+## Connect the site
+
+The site finds the API through the repository variable `VITE_API_BASE_URL`, which `deploy.yml` reads when it builds. It's a public address, not a secret: it ends up in the page and in its Content Security Policy. Set it with the GitHub CLI (or Settings → Secrets and variables → Actions → Variables):
+
+```bash
+gh variable set VITE_API_BASE_URL --repo Ibz909/PencePlot --body "https://penceplot-api.penceplot.workers.dev"
+```
+
+The next site deploy picks it up. To deploy straight away:
+
+```bash
+gh workflow run deploy.yml --repo Ibz909/PencePlot
+```
+
+Then, on the live site in demo mode, check that Month in brief, "Why?", Ask, Describe it and the simulated bank work, and that your own data sends nothing.
+
+**Disconnect the site:** delete the variable and deploy again. The site goes back to having no demo AI or bank features; the Worker keeps running until you switch it off below.
+
+```bash
+gh variable delete VITE_API_BASE_URL --repo Ibz909/PencePlot
+```
+
+```bash
+gh workflow run deploy.yml --repo Ibz909/PencePlot
+```
+
 ## Switch off
 
 - **AI only:** deploy with the off switch. Summaries and "Why?" use the app's own words; Ask says AI isn't available. A normal deploy switches it back on.
