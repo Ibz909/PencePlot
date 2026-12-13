@@ -265,7 +265,13 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - The cost was first-run code (framework and Zod), not the calculations. `server/src/warmUp.ts` runs it during start-up.
   - First requests in Cloudflare's local runtime, median of 8 cold starts, before and after: Month in brief 20 → 7 ms, "Why?" 21 → 7 ms, a refused question 7 → 4 ms, health 4 → 1 ms. These are elapsed times without AI or the store, not Cloudflare's CPU figures.
   - The bundle no longer includes icons or React (226 → 216 KB gzipped).
-  - 1,399 tests in 122 files.
+  - 1,399 tests in 122 files. Merged as PR #71.
+- **7c-2a measured live (13 Dec 2026), £0.** The owner redeployed (start-up 183 ms, limit 1 s). Cloudflare's CPU figures, limit 10 ms:
+  - **Straight after the deploy:** health 1 ms, demo summary 3 ms, a refused question 4 ms, Month in brief 8 ms, "Why?" 8 ms (both with real AI, 5.2 s and 8.9 s).
+  - **After 25 minutes with no traffic:** health 2 ms, demo summary 4 ms, a refused question 5 ms, Month in brief 3 ms.
+  - No error 1102. Before the warm-up, first requests used 11–24 ms.
+  - One request was cut off by a network drop on the testing Mac; the Worker still finished it and saved the answer.
+  - **Go for 7c-2b.**
 
 ## Decisions pending
 
@@ -288,4 +294,4 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
 
 ## Next recommended step
 
-Merge 7c-2a. Then, each with the owner's go-ahead: redeploy the Worker, measure first requests again, and build 7c-2b (connect the site) if they're at or near 10 ms with no error 1102.
+Build 7c-2b (connect the site and correct the Privacy page), with the owner's go-ahead.
