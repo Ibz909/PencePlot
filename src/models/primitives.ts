@@ -5,7 +5,7 @@ import { isValidIsoDate } from '../utils/dates';
 export const idSchema = z.string().min(1).max(100);
 
 /** Calendar date "YYYY-MM-DD" that exists (rejects 30 February). */
-export const isoDateSchema = z.string().refine(isValidIsoDate, { message: 'Enter a valid date' });
+export const isoDateSchema = z.string().refine(isValidIsoDate, { error: 'Enter a valid date' });
 
 /** Instant in time, e.g. createdAt. */
 export const isoDateTimeSchema = z.iso.datetime();
