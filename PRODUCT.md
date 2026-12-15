@@ -78,7 +78,7 @@ All four of these are confirmed points of difference that later work must protec
 ## Evidence on Hand
 
 - **Live app:** https://ibz909.github.io/PencePlot/
-- **Screenshots** of the fictional demo data: `docs/screenshots/dashboard-light.jpg`, `analytics-dark.jpg`, `budgets-mobile.jpg`
+- **Screenshots** of the fictional demo data: `docs/screenshots/overview-light.jpg`, `insights-dark.jpg`, `ask-dark.jpg`, `recurring-mobile.jpg`
 - **Quality evidence:**
   - a test suite of 690+ tests, including axe-core accessibility checks on every page and a theme contrast test
   - CI on every pull request

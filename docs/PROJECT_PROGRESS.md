@@ -284,6 +284,7 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - **Demo mode:** Month in brief, "Why?" (with its figures table), Ask (figures match Month in brief), Describe it (filled the form, saved nothing) and the simulated bank (connect, sync of 72 transactions, simulated activity reported by the signed webhook, disconnect) all worked.
   - No Content Security Policy violations. The browser's storage was cleared afterwards.
 - **Phase 7 complete (13 Dec 2026).**
+- **Portfolio polish (13 Dec 2026), docs only.** README rewritten for visitors: the AI features and how they're kept honest, the Worker architecture, current features (refunds and transfers, CSV column matching, regular payments, full backup, Worth a look), correct numbers (over 1,400 tests) and local setup for the API. Four new screenshots from the live demo (Overview light, Why? and Month in brief dark, Ask dark, Recurring on a phone) replace the three from 26 Nov. The owner updates the repository description and topics with `gh repo edit`.
 
 ## Decisions pending
 
