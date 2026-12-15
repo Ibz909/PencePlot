@@ -285,6 +285,10 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - No Content Security Policy violations. The browser's storage was cleared afterwards.
 - **Phase 7 complete (13 Dec 2026).**
 - **Portfolio polish (13 Dec 2026), docs only.** README rewritten for visitors: the AI features and how they're kept honest, the Worker architecture, current features (refunds and transfers, CSV column matching, regular payments, full backup, Worth a look), correct numbers (over 1,400 tests) and local setup for the API. Four new screenshots from the live demo (Overview light, Why? and Month in brief dark, Ask dark, Recurring on a phone) replace the three from 26 Nov. The owner updates the repository description and topics with `gh repo edit`.
+- **Dependency updates (15 Dec 2026), £0.** Dependabot's five PRs were re-tested against current main.
+  - #62 and #63 (minor and patch) merged as PR #76, with one fix: the newer typescript-eslint flags Zod's deprecated `message` option, so the date rule uses `error`.
+  - #64 (`@types/node` 26) and #66 (TypeScript 7) closed: the project runs on Node 22, and typescript-eslint supports TypeScript below 6.1 only. `.github/dependabot.yml` now skips those major versions, with a note on when to remove each rule.
+  - **hono 5 (#65):** the Worker's four middleware use `defineMiddleware` from `hono/handler` instead of the deprecated `createMiddleware`. No other breaking change in the migration guide affects the Worker. Worker bundle 216 → 212 KB gzipped. 1,409 tests pass; in Cloudflare's local runtime in production mode the warm-up skipped nothing, AI routes still refuse requests without the site's origin, and the simulated bank worked from connecting to disconnecting. **Needs a redeploy and a live CPU check.**
 
 ## Decisions pending
 

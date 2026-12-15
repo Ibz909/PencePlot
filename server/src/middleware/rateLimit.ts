@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { AppEnv, RateLimiter } from '../env';
 import { ApiError } from '../lib/errors';
 import { visitorKey } from '../lib/visitor';
@@ -18,7 +18,7 @@ export function rateLimit(
   fallback: RateLimiter,
   message = 'Too many requests. Please wait a minute and try again.',
 ) {
-  return createMiddleware<AppEnv>(async (c, next) => {
+  return defineMiddleware<AppEnv>(async (c, next) => {
     const visitor = visitorKey(c);
     const internal = visitor === null && c.var.config.environment === 'production';
     if (c.req.method === 'OPTIONS' || internal) {

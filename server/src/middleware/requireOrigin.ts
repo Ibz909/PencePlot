@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { AppEnv } from '../env';
 import { ApiError } from '../lib/errors';
 
@@ -9,7 +9,7 @@ import { ApiError } from '../lib/errors';
  * other client can send whatever Origin it likes, and the limits are what
  * protect the allowance from those.
  */
-export const requireOrigin = createMiddleware<AppEnv>(async (c, next) => {
+export const requireOrigin = defineMiddleware<AppEnv>(async (c, next) => {
   const { environment, allowedOrigins } = c.var.config;
   const origin = c.req.header('Origin');
   if (environment === 'production' && !(origin && allowedOrigins.includes(origin))) {
