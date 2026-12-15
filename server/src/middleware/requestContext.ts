@@ -1,4 +1,4 @@
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { AppEnv } from '../env';
 import type { Logger } from '../lib/logger';
 
@@ -12,7 +12,7 @@ export function requestContext(
   newRequestId: () => string = () => crypto.randomUUID(),
   now: () => number = () => Date.now(),
 ) {
-  return createMiddleware<AppEnv>(async (c, next) => {
+  return defineMiddleware<AppEnv>(async (c, next) => {
     const requestId = newRequestId();
     c.set('requestId', requestId);
     const started = now();
