@@ -13,6 +13,8 @@ PencePlot is a personal finance tracker for recording income and spending in GBP
 
 Turn on **Demo mode** in the top bar to explore six months of fictional data, ask the AI about it and connect a simulated bank. Turn it off to start with your own records.
 
+**[Project overview and specification](docs/PROJECT_OVERVIEW.md):** the problem PencePlot solves, its features and requirements, how it was built and what could come next.
+
 ![PencePlot's Overview in the light theme: net cash flow for November 2026, income, expenses and savings rate, and a "Worth a look" list flagging a clothes purchase at 1.9 times the usual amount and new spending on education](docs/screenshots/overview-light.jpg)
 
 <p>
@@ -86,10 +88,10 @@ Browser (GitHub Pages)                          Cloudflare Workers (free plan), 
 - **Contracts on both sides.** Zod schemas in `src/shared/api` describe every request and response; the Worker publishes them as OpenAPI, and the app rejects any reply that doesn't match.
 - **£0 to run, by design.** The Worker runs on the Workers Free plan with no payment method, so going past a limit fails rather than bills. Per-visitor limits (10 AI requests a minute, 40 a day) and a daily AI cap below the free allowance keep it there.
 - **Privacy in the plumbing.** The Worker never logs IP addresses or what visitors send. Daily limits count visitors under a salted hash whose salt changes each day and is deleted afterwards. Nothing a visitor types is stored.
-- **Fast on a tight budget.** The free plan allows 10 ms of CPU per request. First requests measured 11–24 ms, so the Worker now warms up its main paths while it starts; live first requests now use 1–8 ms.
+- **Fast on a tight budget.** The free plan allows 10 ms of CPU per request. First requests measured 11–24 ms, so the Worker now warms up its main paths while it starts. Most live requests now use 1–5 ms; a new AI summary can take 10–15 ms, an accepted limit explained in the [project overview](docs/PROJECT_OVERVIEW.md#known-limits-and-accepted-risks).
 - **Simulated bank like a real one.** Access tokens are stored only as SHA-256 hashes, syncs use cursors, retried requests are safe through idempotency keys, and webhooks are HMAC-signed and retried.
 
-More detail: [architecture](docs/ARCHITECTURE.md), [data flow](docs/DATA_FLOW.md), [security review](docs/SECURITY_REVIEW.md), [risk register](docs/RISK_REGISTER.md) and [deployment](docs/DEPLOYMENT.md).
+More detail: [project overview](docs/PROJECT_OVERVIEW.md), [architecture](docs/ARCHITECTURE.md), [data flow](docs/DATA_FLOW.md), [security review](docs/SECURITY_REVIEW.md), [risk register](docs/RISK_REGISTER.md) and [deployment](docs/DEPLOYMENT.md).
 
 ## Tech stack
 

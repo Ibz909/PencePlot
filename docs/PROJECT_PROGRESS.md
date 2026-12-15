@@ -293,6 +293,8 @@ _Updated 12 Dec 2026 (revision 2: zero-cost requirement; Phase 7b)._
   - **Local comparison, hono 4 against hono 5** (Cloudflare's local runtime, stand-in AI, 8 fresh starts each, alternating): the same within 0.3 ms for every request, for example a new July summary 7.8 against 7.5 ms. So hono 5 didn't cause the higher live numbers: they depend on the month, and the one hono 4 sample (8 ms) was November, a cheaper month. hono 5 stays.
   - **Accepted (owner, 15 Dec 2026):** a new Month in brief can go over the free plan's 10 ms of CPU. Each month's summary is saved for 24 hours, so only the first request of the day for a month does that work, and this is a low-traffic portfolio site. If Cloudflare refuses one, the visitor gets "The AI couldn't answer this time" and Try again (S20). Making new summaries cheaper was estimated at 2–4 hours and not done. See RISK_REGISTER revision 8 (S19).
 
+- **Project overview (15 Dec 2026), docs only.** `docs/PROJECT_OVERVIEW.md`, linked from the README: the problem, users and scope, a feature and quality specification, architecture (with a diagram, `docs/screenshots/architecture.png`), how it was developed, known limits and proposed enhancements, led by real bank connections. The README's CPU line now matches the hono 5 measurements.
+
 ## Decisions pending
 
 - None from Phase 4. Earlier ones still open:
